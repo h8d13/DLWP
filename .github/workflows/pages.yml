@@ -1,12 +1,10 @@
-# Publishes public/ to GitHub Pages (direct mode: the page talks to deadlock-api from the browser).
-# One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
 name: Pages
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 5 * * 1"   # weekly: refresh hero/item assets after game patches
+    - cron: "17 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -25,8 +23,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      # This repo uses SHA-256 object IDs; actions/checkout always creates a SHA-1 repo and cannot
-      # fetch them, so check out by hand (public repo: no token needed).
       - name: Checkout (SHA-256)
         run: |
           git init -q --object-format=sha256 -b main .
