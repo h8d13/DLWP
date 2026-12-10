@@ -48,3 +48,9 @@
 .chip .bank { text-align: center; font-size: 9px; color: var(--gold); min-height: 12px; line-height: 12px; }
 .chip:hover, .chip:focus-visible, .chip.pinned { background: var(--panel-hover); }
 .chip.pinned { box-shadow: inset 0 0 0 1px var(--gold); }
+
+/* the patrons' emblems (white on transparent), used as masks so they take the team colour */
+.team-logo { display: block; width: 18px; height: 28px; align-self: center;
+  -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+.team-logo.amber { --logo: url("../img/hk.png"); background: var(--amber); }
+.team-logo.sapphire { --logo: url("../img/am.png"); background: var(--sapphire); }

@@ -12,7 +12,7 @@ export default {
   html: `
     <div class="hud-team amber" data-team="2"></div>
     <div class="hud-center"><div>
-      <div class="hud-score"><span class="amber num" data-kills="2">0</span><span class="hud-clock num">--:--</span><span class="sapphire num" data-kills="3">0</span></div>
+      <div class="hud-score"><i class="team-logo amber" title="Amber · the Hidden King"></i><span class="amber num" data-kills="2">0</span><span class="hud-clock num">--:--</span><span class="sapphire num" data-kills="3">0</span><i class="team-logo sapphire" title="Sapphire · the Archmother"></i></div>
       <div class="hud-lead num"></div>
     </div></div>
     <div class="hud-team sapphire" data-team="3"></div>`,
