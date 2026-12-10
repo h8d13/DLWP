@@ -49,6 +49,6 @@ podman run --rm -p 8000:8000 dlwp
 
 ---
 
-If you can't be fucked, there is a deployed version here on github.
+If you can't be fucked, there is a deployed version [here](h8d13.github.io/DL-WP-Stats/) on github.
 
 That's it folks.
