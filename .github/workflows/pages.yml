@@ -22,12 +22,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (SHA-256)
+      - name: Checkout
         run: |
-          git init -q --object-format=sha256 -b main .
-          git remote add origin "https://github.com/${{ github.repository }}.git"
-          git fetch -q --depth=1 origin "${{ github.ref }}"
-          git checkout -q FETCH_HEAD
+          git clone -q --depth=1 --branch "${{ github.ref_name }}" "https://github.com/${{ github.repository }}.git" .
           git log -1 --format='checked out %H %s'
       - uses: actions/setup-python@v7
         with:
