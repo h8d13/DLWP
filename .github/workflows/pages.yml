@@ -25,7 +25,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      # This repo uses SHA-256 object IDs; actions/checkout always creates a SHA-1 repo and cannot
+      # fetch them, so check out by hand (public repo: no token needed).
+      - name: Checkout (SHA-256)
+        run: |
+          git init -q --object-format=sha256 -b main .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='checked out %H %s'
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
