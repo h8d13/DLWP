@@ -10,7 +10,7 @@ Uses the unofficial [API](https://api.deadlock-api.com/docs)
 
 1. Hover heroes for their live items, ability stacks, level, etc
 
-(Similar to a private extension, not [open-source](https://github.com/victorblino/deadlock-match-overlay/issues/3))
+(Similar to a private Twitch extension, not [open-source](https://github.com/victorblino/deadlock-match-overlay/issues/3))
 
 2. Extensive live statistics
 
