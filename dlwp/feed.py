@@ -29,12 +29,16 @@ POS_SQL = """SELECT tick, entity_index, "m_iTeamNum" AS team, "m_hController" AS
  "CBodyComponent__m_vecX" AS vx, "CBodyComponent__m_vecY" AS vy
 FROM CCitadelPlayerPawn"""
 
+# soul bag picked up after a death; both players are pawn handles (low 14 bits = pawn entity)
+BAGS_SQL = "SELECT tick, pickup_player, victim_player, killfeed_gold FROM SoulBagPickupEvent"
+
 # (name, SQL, Room method that receives each row, min ticks between rows per entity)
 QUERIES = [
     ("players", players_sql(), "on_player_row", 32),    # at most one row per player every 0.5 s
     ("rules", RULES_SQL, "on_rules_row", 0),
     ("gameover", GAMEOVER_SQL, "on_gameover_row", 0),
     ("positions", POS_SQL, "on_pos_row", 64),           # one position per hero per second
+    ("bags", BAGS_SQL, "on_bag_row", 0),
 ]
 
 

@@ -6,6 +6,8 @@
 //   'highlight'      S.highlight changed (a hero is hovered in the HUD or the scoreboard)
 //   'pin'            S.pinned changed (a hero card was pinned or closed)
 
+import {countStatues} from './statues.js';
+
 export const S = {
   assets: {heroes: {}, items: {}},
   match: null, receivedAt: 0,
@@ -86,6 +88,7 @@ function nameHistory(row, keys) {
 }
 
 export function applyMatch(m) {
+  countStatues(m.players || [], m.game_time);
   S.match = m;
   if (S.startT == null && m.game_time != null && m.game_time >= 0) {
     const step = m.history_step || 10;

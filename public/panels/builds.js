@@ -1,4 +1,4 @@
-// Where the souls went: team souls invested per item slot, and still unspent, as mirrored bars.
+// Purchases by category: team souls invested per item slot, and still unspent, as mirrored bars.
 // Add a row to ROWS: [label, function(player) -> number].
 import {$, esc, fmtK, fmtInt, panelHead} from '../core/util.js';
 import {listen, players, itemOf, teamSum} from '../core/state.js';
@@ -20,7 +20,7 @@ let box;
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Where the souls went', 'Team souls invested in items by category, and still unspent') + '<div class="versus"></div>',
+  html: panelHead('Purchases by category', 'Team souls invested in items by category, and still unspent') + '<div class="versus"></div>',
   mount(el) {
     box = $('.versus', el);
     listen('match', render);

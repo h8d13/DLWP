@@ -23,6 +23,7 @@ const STAT_ROWS = [
     ['Unspent', p => fmtInt(p.gold)],
     ['Health', p => p.alive ? `${fmtInt(p.health)}/${fmtInt(p.health_max)}` : 'Dead'],
     ['Streak', p => p.streak || 0],
+    ['Statues', p => p.statues || 0],
     ['Healing', p => fmtK(p.hero_healing)],
   ],
 ];

@@ -1,6 +1,6 @@
 // Stat tiles: one small team-vs-team number each. To add a tile, add a function to TILES that returns
 // its HTML (or '' to hide it for now). versusTile / countTile cover the common shapes.
-import {fmtK, fmtInt, TEAM, TEAM_NAME} from '../core/util.js';
+import {fmtK, fmtInt} from '../core/util.js';
 import {S, listen, players, teamSum, teamTotals, ultState} from '../core/state.js';
 
 const TILES = [
@@ -12,7 +12,6 @@ const TILES = [
   () => versusTile('Unspent souls', 'gold'),
   () => countTile('Heroes alive', p => p.alive, 6),
   () => countTile('Ultimates ready', p => ultState(p).cls === 'ready', 6),
-  rejuvTile,
   swingTile,
 ];
 
@@ -49,14 +48,6 @@ function countTile(label, test, of) {
   return `<div class="tile"><small>${label}</small>
     <div class="vs num"><b style="color:var(--amber)">${a}</b><b style="color:var(--sapphire)">${s}</b></div>
     <div class="pipbar"><span class="amber">${pips(a)}</span><span class="sapphire">${pips(s)}</span></div></div>`;
-}
-
-// m_bHasRejuvenator is set on every player of a team at once, so it is shown per team, not per hero
-function rejuvTile() {
-  const teams = [...new Set(players().filter(p => p.rejuv).map(p => p.team))].sort();
-  if (!teams.length) return '';
-  return `<div class="tile"><small>Rejuvenator</small>
-    <div class="vs">${teams.map(t => `<b style="color:var(--${TEAM[t]})">${TEAM_NAME[t]}</b>`).join('')}</div></div>`;
 }
 
 // Change in souls lead over the last 3 minutes of history.

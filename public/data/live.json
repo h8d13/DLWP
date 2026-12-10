@@ -2,7 +2,7 @@
  "queries": [
   {
    "name": "players",
-   "sql": "SELECT tick, entity_index, \"m_nTickBase\" AS tick_base,\n \"m_iszPlayerName\" AS name,\n \"m_steamID\" AS steam_id,\n \"m_iTeamNum\" AS team,\n \"m_unLobbyPlayerSlot\" AS slot,\n \"m_PlayerDataGlobal__m_nHeroID\" AS hero_id,\n \"m_PlayerDataGlobal__m_iLevel\" AS level,\n \"m_PlayerDataGlobal__m_iPlayerKills\" AS kills,\n \"m_PlayerDataGlobal__m_iDeaths\" AS deaths,\n \"m_PlayerDataGlobal__m_iPlayerAssists\" AS assists,\n \"m_PlayerDataGlobal__m_iGoldNetWorth\" AS net_worth,\n \"m_PlayerDataGlobal__m_iGold\" AS gold,\n \"m_PlayerDataGlobal__m_iLastHits\" AS last_hits,\n \"m_PlayerDataGlobal__m_iDenies\" AS denies,\n \"m_PlayerDataGlobal__m_iHeroDamage\" AS hero_damage,\n \"m_PlayerDataGlobal__m_iHeroHealing\" AS hero_healing,\n \"m_PlayerDataGlobal__m_iObjectiveDamage\" AS obj_damage,\n \"m_PlayerDataGlobal__m_iHealth\" AS health,\n \"m_PlayerDataGlobal__m_iHealthMax\" AS health_max,\n \"m_PlayerDataGlobal__m_iKillStreak\" AS streak,\n \"m_PlayerDataGlobal__m_bHasRejuvenator\" AS rejuv,\n \"m_PlayerDataGlobal__m_bAlive\" AS alive,\n \"m_PlayerDataGlobal__m_flRespawnTime\" AS respawn_time,\n \"m_PlayerDataGlobal__m_bUltimateTrained\" AS ult_trained,\n \"m_PlayerDataGlobal__m_flUltimateCooldownStart\" AS ult_cd_start,\n \"m_PlayerDataGlobal__m_flUltimateCooldownEnd\" AS ult_cd_end,\n \"m_PlayerDataGlobal__m_vecUpgrades\" AS upgrades,\n \"m_PlayerDataGlobal__m_vecAbilityUpgradeState__m_ItemID\" AS ability_ids,\n \"m_PlayerDataGlobal__m_vecAbilityUpgradeState__m_nUpgradeInfo\" AS ability_info,\n \"m_PlayerDataGlobal__m_vecBonusCounterAbilities\" AS stack_ids,\n \"m_PlayerDataGlobal__m_vecBonusCounterValues\" AS stack_values\nFROM CCitadelPlayerController",
+   "sql": "SELECT tick, entity_index, \"m_nTickBase\" AS tick_base,\n \"m_iszPlayerName\" AS name,\n \"m_steamID\" AS steam_id,\n \"m_iTeamNum\" AS team,\n \"m_unLobbyPlayerSlot\" AS slot,\n \"m_PlayerDataGlobal__m_nHeroID\" AS hero_id,\n \"m_PlayerDataGlobal__m_iLevel\" AS level,\n \"m_PlayerDataGlobal__m_iPlayerKills\" AS kills,\n \"m_PlayerDataGlobal__m_iDeaths\" AS deaths,\n \"m_PlayerDataGlobal__m_iPlayerAssists\" AS assists,\n \"m_PlayerDataGlobal__m_iGoldNetWorth\" AS net_worth,\n \"m_PlayerDataGlobal__m_iGold\" AS gold,\n \"m_PlayerDataGlobal__m_iLastHits\" AS last_hits,\n \"m_PlayerDataGlobal__m_iDenies\" AS denies,\n \"m_PlayerDataGlobal__m_iHeroDamage\" AS hero_damage,\n \"m_PlayerDataGlobal__m_iHeroHealing\" AS hero_healing,\n \"m_PlayerDataGlobal__m_iObjectiveDamage\" AS obj_damage,\n \"m_PlayerDataGlobal__m_iHealth\" AS health,\n \"m_PlayerDataGlobal__m_iHealthMax\" AS health_max,\n \"m_PlayerDataGlobal__m_iKillStreak\" AS streak,\n \"m_PlayerDataGlobal__m_bAlive\" AS alive,\n \"m_PlayerDataGlobal__m_flRespawnTime\" AS respawn_time,\n \"m_PlayerDataGlobal__m_bUltimateTrained\" AS ult_trained,\n \"m_PlayerDataGlobal__m_flUltimateCooldownStart\" AS ult_cd_start,\n \"m_PlayerDataGlobal__m_flUltimateCooldownEnd\" AS ult_cd_end,\n \"m_PlayerDataGlobal__m_vecUpgrades\" AS upgrades,\n \"m_PlayerDataGlobal__m_vecAbilityUpgradeState__m_ItemID\" AS ability_ids,\n \"m_PlayerDataGlobal__m_vecAbilityUpgradeState__m_nUpgradeInfo\" AS ability_info,\n \"m_PlayerDataGlobal__m_vecBonusCounterAbilities\" AS stack_ids,\n \"m_PlayerDataGlobal__m_vecBonusCounterValues\" AS stack_values,\n \"m_PlayerDataGlobal__m_vecStatViewerModifierValues__m_SourceModifierID\" AS sb_src,\n \"m_PlayerDataGlobal__m_vecStatViewerModifierValues__m_eValType\" AS sb_type,\n \"m_PlayerDataGlobal__m_vecStatViewerModifierValues__m_flValue\" AS sb_val\nFROM CCitadelPlayerController",
    "handler": "on_player_row",
    "min_ticks": 32
   },
@@ -23,6 +23,12 @@
    "sql": "SELECT tick, entity_index, \"m_iTeamNum\" AS team, \"m_hController\" AS controller,\n \"m_lifeState\" AS life,\n \"CBodyComponent__m_cellX\" AS cx, \"CBodyComponent__m_cellY\" AS cy,\n \"CBodyComponent__m_vecX\" AS vx, \"CBodyComponent__m_vecY\" AS vy\nFROM CCitadelPlayerPawn",
    "handler": "on_pos_row",
    "min_ticks": 64
+  },
+  {
+   "name": "bags",
+   "sql": "SELECT tick, pickup_player, victim_player, killfeed_gold FROM SoulBagPickupEvent",
+   "handler": "on_bag_row",
+   "min_ticks": 0
   }
  ],
  "fields": [
@@ -160,13 +166,6 @@
    "decoder": "num"
   },
   {
-   "key": "rejuv",
-   "aliases": [
-    "rejuv"
-   ],
-   "decoder": "flag"
-  },
-  {
    "key": "alive",
    "aliases": [
     "alive"
@@ -223,6 +222,15 @@
     "stack_values"
    ],
    "decoder": "stacks"
+  },
+  {
+   "key": "statbuffs",
+   "aliases": [
+    "sb_src",
+    "sb_type",
+    "sb_val"
+   ],
+   "decoder": "statbuffs"
   }
  ],
  "history_keys": [

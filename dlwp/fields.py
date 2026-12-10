@@ -67,6 +67,21 @@ def _abilities(r):
     return out
 
 
+# stat types (m_eValType) that golden statue buffs raise; public/core/statues.js turns these into a count
+STATUE_STAT_TYPES = {20, 33, 36, 46, 65, 70, 96, 104, 135, 138, 170}
+
+
+def _statbuffs(r):
+    out, seen = [], set()
+    for src, typ, val in zip(r.get("sb_src") or [], r.get("sb_type") or [], r.get("sb_val") or []):
+        sid, t = u32(src), u32(typ)
+        if sid in seen or t not in STATUE_STAT_TYPES or not isinstance(val, (int, float)) or val <= 0:
+            continue
+        seen.add(sid)  # one entry per source; ability range lists two stats under one source
+        out.append([sid, t, round(val, 4)])
+    return out
+
+
 def _stacks(r):
     stacks = {}
     for sid, val in zip(r.get("stack_ids") or [], r.get("stack_values") or []):
@@ -96,7 +111,6 @@ PLAYER_FIELDS = [
     stat("health", G + "m_iHealth"),
     stat("health_max", G + "m_iHealthMax"),
     stat("streak", G + "m_iKillStreak"),
-    stat("rejuv", G + "m_bHasRejuvenator", flag),
     stat("alive", G + "m_bAlive", flag),
     stat("respawn_time", G + "m_flRespawnTime"),           # server time (seconds)
     stat("ult_trained", G + "m_bUltimateTrained", flag),
@@ -107,6 +121,9 @@ PLAYER_FIELDS = [
                           "ability_info": G + "m_vecAbilityUpgradeState__m_nUpgradeInfo"}, _abilities),
     derived("stacks", {"stack_ids": G + "m_vecBonusCounterAbilities",
                        "stack_values": G + "m_vecBonusCounterValues"}, _stacks),
+    derived("statbuffs", {"sb_src": G + "m_vecStatViewerModifierValues__m_SourceModifierID",
+                          "sb_type": G + "m_vecStatViewerModifierValues__m_eValType",
+                          "sb_val": G + "m_vecStatViewerModifierValues__m_flValue"}, _statbuffs),
 ]
 
 HISTORY_KEYS = [f.key for f in PLAYER_FIELDS if f.history]

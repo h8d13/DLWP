@@ -18,7 +18,7 @@ from .assets import build_assets
 from .feed import QUERIES
 from .fields import HISTORY_KEYS, PLAYER_FIELDS
 
-DECODERS = {"num", "flag", "u32", "text", "raw", "account_id", "items", "abilities", "stacks"}
+DECODERS = {"num", "flag", "u32", "text", "raw", "account_id", "items", "abilities", "stacks", "statbuffs"}
 
 
 def live_spec():

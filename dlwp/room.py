@@ -31,6 +31,7 @@ class Room:
         self.events = []           # [{id, t, type, entity, team, ...}] see events.py
         self.event_seq = 0
         self.pos = {}              # controller entity -> [x, y, alive] (world units)
+        self.pawn_ctrl = {}        # pawn entity -> controller entity, to name soul bag events
         self.heat = {}             # controller entity -> {grid cell index: samples}
         self.heat_samples = []     # [[seq, controller, cell]] recent samples, for incremental pushes
         self.heat_seq = 0
@@ -115,6 +116,8 @@ class Room:
         ctrl = str((u32(r.get("controller")) or 0) & 0x3FFF)
         alive = num(r.get("life"), 1) == 0
         with self.lock:
+            if ctrl != "16383":
+                self.pawn_ctrl[r.get("entity_index")] = ctrl
             if ctrl not in self.players:
                 return  # observers, or a body we cannot tie to a hero yet
             self.pos[ctrl] = [round(x), round(y), alive]
@@ -131,6 +134,17 @@ class Room:
             self.heat_seq += 1
             self.heat_samples.append([self.heat_seq, ctrl, cell])
             del self.heat_samples[:-2000]
+            self.dirty = True
+
+    def on_bag_row(self, r):
+        with self.lock:
+            p = self.players.get(self.pawn_ctrl.get(int(num(r.get("pickup_player")) or 0) & 0x3FFF))
+            v = self.players.get(self.pawn_ctrl.get(int(num(r.get("victim_player")) or 0) & 0x3FFF))
+            if not p:
+                return
+            # a teammate picking up their own team's bag keeps the souls from the enemy: "saved"
+            self.add_event("bag", p, victim=v["entity"] if v else None, souls=num(r.get("killfeed_gold")),
+                           own=bool(v and v["team"] == p["team"]))
             self.dirty = True
 
     def on_gameover_row(self, r):

@@ -24,6 +24,7 @@ function u32(v) {
   for (let i = 0; i < 4; i++) out += (parseInt(v.substr(i * 2, 2), 16) || 0) * 2 ** (8 * i);
   return out;
 }
+const STATUE_STAT_TYPES = new Set([20, 33, 36, 46, 65, 70, 96, 104, 135, 138, 170]);
 const num = (v, d = 0) => typeof v === 'number' ? v : d;
 const popcount = n => n.toString(2).split('1').length - 1;
 
@@ -49,6 +50,16 @@ const DECODERS = {
     }
     return out;
   },
+  statbuffs: r => {  // copy of _statbuffs in dlwp/fields.py
+    const out = [], seen = new Set(), src = r.sb_src || [], typ = r.sb_type || [], val = r.sb_val || [];
+    for (let i = 0; i < Math.min(src.length, typ.length, val.length); i++) {
+      const sid = u32(src[i]), t = u32(typ[i]), v = val[i];
+      if (seen.has(sid) || !STATUE_STAT_TYPES.has(t) || typeof v !== 'number' || v <= 0) continue;
+      seen.add(sid);
+      out.push([sid, t, Math.round(v * 10000) / 10000]);
+    }
+    return out;
+  },
   stacks: r => {
     const out = {}, ids = r.stack_ids || [], vals = r.stack_values || [];
     for (let i = 0; i < Math.min(ids.length, vals.length); i++) { const id = u32(ids[i]); if (id) out[id] = vals[i]; }
@@ -62,7 +73,7 @@ function parsePlayer(r) {
   const p = {entity: r.entity_index};
   for (const f of SPEC.fields) {
     const dec = DECODERS[f.decoder];
-    p[f.key] = ['account_id', 'items', 'abilities', 'stacks'].includes(f.decoder) ? dec(r) : dec(r[f.aliases[0]]);
+    p[f.key] = ['account_id', 'items', 'abilities', 'stacks', 'statbuffs'].includes(f.decoder) ? dec(r) : dec(r[f.aliases[0]]);
   }
   return p;
 }
@@ -81,7 +92,7 @@ class DirectRoom {
     this.status = {phase: 'connecting', message: 'Looking for the live broadcast…'};
     this.players = {}; this.rules = {}; this.tick = 0; this.dirty = true;
     this.history = []; this.events = []; this.eventSeq = 0;
-    this.pos = {}; this.heat = {}; this.heatSamples = []; this.heatSeq = 0; this.heatPushed = 0;
+    this.pos = {}; this.pawnCtrl = {}; this.heat = {}; this.heatSamples = []; this.heatSeq = 0; this.heatPushed = 0;
     this.winner = null;
   }
 
@@ -122,6 +133,7 @@ class DirectRoom {
     const y = (r.cy - C.CELL_CENTER) * C.CELL_UNITS + num(r.vy);
     const ctrl = String((u32(r.controller) || 0) & 0x3FFF);
     const alive = num(r.life, 1) === 0;
+    if (ctrl !== '16383') this.pawnCtrl[r.entity_index] = ctrl;
     if (!this.players[ctrl]) return;  // observers, or a body we cannot tie to a hero yet
     this.pos[ctrl] = [Math.round(x), Math.round(y), alive];
     const gt = this.gameTime();
@@ -133,6 +145,14 @@ class DirectRoom {
     grid[cell] = (grid[cell] || 0) + 1;
     this.heatSamples.push([++this.heatSeq, ctrl, cell]);
     if (this.heatSamples.length > 2000) this.heatSamples.splice(0, this.heatSamples.length - 2000);
+    this.dirty = true;
+  }
+
+  on_bag_row(r) {  // copy of Room.on_bag_row
+    const p = this.players[this.pawnCtrl[num(r.pickup_player) & 0x3FFF]];
+    const v = this.players[this.pawnCtrl[num(r.victim_player) & 0x3FFF]];
+    if (!p) return;
+    this.addEvent('bag', p, {victim: v ? v.entity : null, souls: num(r.killfeed_gold), own: !!(v && v.team === p.team)});
     this.dirty = true;
   }
 

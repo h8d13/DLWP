@@ -12,7 +12,7 @@
 .card-head .player { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-head .big { text-align: right; }
 .card-head .big b { font-size: 18px; display: block; line-height: 1.1; }
-.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0; }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; margin: 10px 0; }
 .stat-row div { background: rgba(2, 26, 30, .55); padding: 4px 6px; }
 .stat-row small { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
 .stat-row b { font-size: 13px; font-weight: 600; }

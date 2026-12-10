@@ -9,6 +9,7 @@ const COLS = [
   {key: 'kills', label: 'K'}, {key: 'deaths', label: 'D'}, {key: 'assists', label: 'A'},
   {key: 'net_worth', label: 'Souls', bar: true},
   {key: 'gold', label: 'Unspent'},
+  {key: 'statues', label: 'Statues'},
   {key: 'spm', label: 'Souls/min', calc: (p, m) => m ? p.net_worth / m : 0},
   {key: 'last_hits', label: 'LH'}, {key: 'denies', label: 'Den'},
   {key: 'hero_damage', label: 'Hero dmg', bar: true},
