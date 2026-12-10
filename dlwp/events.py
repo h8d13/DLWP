@@ -5,16 +5,6 @@ write a detector and add it to DETECTORS, then give it a line in EVENTS in publi
 """
 
 
-def kills(a, b):
-    if b["kills"] > a["kills"]:
-        yield "kill", {"n": b["kills"] - a["kills"], "streak": b["streak"]}
-
-
-def deaths(a, b):
-    if b["deaths"] > a["deaths"]:
-        yield "death", {}
-
-
 def purchases(a, b):
     old, new = set(a["items"]), set(b["items"])
     for i in b["items"]:
@@ -25,12 +15,7 @@ def purchases(a, b):
             yield "sell", {"item": i}
 
 
-def ultimate(a, b):
-    if b["ult_cd_start"] > a["ult_cd_start"] + 1 and b["ult_cd_end"] > b["ult_cd_start"]:
-        yield "ult", {}
-
-
-DETECTORS = [kills, deaths, purchases, ultimate]
+DETECTORS = [purchases]
 
 
 def detect(a, b):

@@ -7,8 +7,6 @@
 .feed .who { width: 24px; height: 24px; object-fit: cover; background: #032126; }
 .feed b.amber { --team: var(--amber); }
 .feed b.sapphire { --team: var(--sapphire); }
-.feed .ev-death { color: var(--muted); }
-.feed .hot { color: var(--gold); font-weight: 600; }
 .feed-item { display: inline-flex; align-items: center; gap: 4px; cursor: help; border-bottom: 1px dotted var(--faint); }
 .feed-item img { width: 16px; height: 16px; object-fit: contain; padding: 1px; background: var(--slot, #032126); }
 .feed-item.weapon { --slot: var(--weapon); }

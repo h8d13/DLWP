@@ -69,12 +69,9 @@ function parsePlayer(r) {
 
 // ------------------------------------------------------------------ feed events (copy of dlwp/events.py)
 function* detect(a, b) {
-  if (b.kills > a.kills) yield ['kill', {n: b.kills - a.kills, streak: b.streak}];
-  if (b.deaths > a.deaths) yield ['death', {}];
   const old = new Set(a.items), now = new Set(b.items);
   for (const i of b.items) if (!old.has(i)) yield ['buy', {item: i}];
   for (const i of a.items) if (!now.has(i)) yield ['sell', {item: i}];
-  if (b.ult_cd_start > a.ult_cd_start + 1 && b.ult_cd_end > b.ult_cd_start) yield ['ult', {}];
 }
 
 // ------------------------------------------------------------------ one match (copy of dlwp/room.py)
