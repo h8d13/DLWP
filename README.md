@@ -1,8 +1,8 @@
 # DLWP
 
-A Deadlock Watch Party site made for https://hackathon.dlns.gg/
+A Deadlock Watch Party site made for DLNS [hackathon](https://hackathon.dlns.gg/)
 
-Uses the https://deadlock-api.com/
+Uses the unofficial [API](https://deadlock-api.com/)
 
 > Zero dependencies beyond Python interpreter.
 
@@ -19,6 +19,7 @@ What are the numbers, mason? LOOK AT THIS GRAAAAPH!
 ## Why ?
 
 While watching DLNS, I often noticed that they had to make new UI items for display.
+
 But this is quite limited in terms of how interactive it is for the end-consumer.
 
 This projects aims to "democratize" what stats people want to see during a game.
