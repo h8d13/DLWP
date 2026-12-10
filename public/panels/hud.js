@@ -62,7 +62,7 @@ function render() {
       $('.lvl', chip).textContent = p.level;
       $('.souls', chip).textContent = fmtK(p.net_worth);
       const bank = $('.bank', chip);
-      bank.textContent = p.gold >= 500 ? `${fmtK(p.gold)} unspent` : '';
+      bank.textContent = `${fmtK(p.gold || 0)} unspent`;
       bank.title = `${fmtInt(p.gold)} souls not spent yet`;
       $('.hp span', chip).style.width = (p.health_max ? Math.max(0, Math.min(1, p.health / p.health_max)) * 100 : 0) + '%';
       chip.classList.toggle('low-hp', p.alive && p.health_max > 0 && p.health / p.health_max < 0.3);
