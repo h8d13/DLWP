@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DLWP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./">DLWP</a>
+    <span class="match-id num" id="matchLabel"></span>
+    <span class="pill hidden" id="statusPill"><span class="dot"></span><span id="statusText">Connecting</span></span>
+    <span class="spacer"></span>
+    <form id="matchForm" class="match-form">
+      <input type="text" id="matchInput" inputmode="numeric" pattern="\d{1,12}" placeholder="Match ID" aria-label="Match ID">
+      <button class="btn btn--sm" type="submit">Open</button>
+    </form>
+  </header>
+
+  <main class="page">
+    <!-- landing: no match ID in the URL -->
+    <section class="landing hidden" id="landing">
+      <h1>Live Deadlock stats</h1>
+      <p class="faint">Paste the ID of a match that is being played right now in the box at the top.</p>
+      <label class="key-row hidden" id="keyRow">
+        <span class="faint">deadlock-api key (optional, raises the 6 matches per hour limit; stays in this browser)</span>
+        <input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="Paste your key">
+      </label>
+    </section>
+
+    <!-- one match. Each data-panel slot is filled by panels/<id>.js (see main.js); move or delete slots freely. -->
+    <section class="match hidden" id="match">
+      <div data-panel="hud"></div>
+      <div class="status-bar" id="statusMsg"></div>
+
+      <div data-panel="tiles"></div>
+
+      <div class="stats-grid">
+        <div data-panel="lead-chart"></div>
+        <div data-panel="player-chart"></div>
+      </div>
+
+      <div class="stats-grid">
+        <div data-panel="map"></div>
+        <div class="side-stack">
+          <div data-panel="feed"></div>
+          <div data-panel="builds"></div>
+        </div>
+      </div>
+
+      <div data-panel="scoreboard"></div>
+    </section>
+  </main>
+
+  <footer class="foot">Data from <a href="https://deadlock-api.com/">deadlock-api.com</a> live broadcasts. Not affiliated with Valve.</footer>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

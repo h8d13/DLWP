@@ -1,0 +1,253 @@
+{
+ "queries": [
+  {
+   "name": "players",
+   "sql": "SELECT tick, entity_index, \"m_nTickBase\" AS tick_base,\n \"m_iszPlayerName\" AS name,\n \"m_steamID\" AS steam_id,\n \"m_iTeamNum\" AS team,\n \"m_unLobbyPlayerSlot\" AS slot,\n \"m_PlayerDataGlobal__m_nHeroID\" AS hero_id,\n \"m_PlayerDataGlobal__m_iLevel\" AS level,\n \"m_PlayerDataGlobal__m_iPlayerKills\" AS kills,\n \"m_PlayerDataGlobal__m_iDeaths\" AS deaths,\n \"m_PlayerDataGlobal__m_iPlayerAssists\" AS assists,\n \"m_PlayerDataGlobal__m_iGoldNetWorth\" AS net_worth,\n \"m_PlayerDataGlobal__m_iGold\" AS gold,\n \"m_PlayerDataGlobal__m_iLastHits\" AS last_hits,\n \"m_PlayerDataGlobal__m_iDenies\" AS denies,\n \"m_PlayerDataGlobal__m_iHeroDamage\" AS hero_damage,\n \"m_PlayerDataGlobal__m_iHeroHealing\" AS hero_healing,\n \"m_PlayerDataGlobal__m_iObjectiveDamage\" AS obj_damage,\n \"m_PlayerDataGlobal__m_iHealth\" AS health,\n \"m_PlayerDataGlobal__m_iHealthMax\" AS health_max,\n \"m_PlayerDataGlobal__m_iKillStreak\" AS streak,\n \"m_PlayerDataGlobal__m_bHasRejuvenator\" AS rejuv,\n \"m_PlayerDataGlobal__m_bAlive\" AS alive,\n \"m_PlayerDataGlobal__m_flRespawnTime\" AS respawn_time,\n \"m_PlayerDataGlobal__m_bUltimateTrained\" AS ult_trained,\n \"m_PlayerDataGlobal__m_flUltimateCooldownStart\" AS ult_cd_start,\n \"m_PlayerDataGlobal__m_flUltimateCooldownEnd\" AS ult_cd_end,\n \"m_PlayerDataGlobal__m_vecUpgrades\" AS upgrades,\n \"m_PlayerDataGlobal__m_vecAbilityUpgradeState__m_ItemID\" AS ability_ids,\n \"m_PlayerDataGlobal__m_vecAbilityUpgradeState__m_nUpgradeInfo\" AS ability_info,\n \"m_PlayerDataGlobal__m_vecBonusCounterAbilities\" AS stack_ids,\n \"m_PlayerDataGlobal__m_vecBonusCounterValues\" AS stack_values\nFROM CCitadelPlayerController",
+   "handler": "on_player_row",
+   "min_ticks": 32
+  },
+  {
+   "name": "rules",
+   "sql": "SELECT tick,\n \"m_pGameRules__m_eGameState\" AS game_state,\n \"m_pGameRules__m_flGameStartTime\" AS game_start,\n \"m_pGameRules__m_nTotalPausedTicks\" AS paused_ticks,\n \"m_pGameRules__m_bGamePaused\" AS paused,\n \"m_pGameRules__m_iWinningTeam\" AS winning_team\nFROM CCitadelGameRulesProxy",
+   "handler": "on_rules_row",
+   "min_ticks": 0
+  },
+  {
+   "name": "gameover",
+   "sql": "SELECT tick, winning_team FROM GameOverEvent",
+   "handler": "on_gameover_row",
+   "min_ticks": 0
+  },
+  {
+   "name": "positions",
+   "sql": "SELECT tick, entity_index, \"m_iTeamNum\" AS team, \"m_hController\" AS controller,\n \"m_lifeState\" AS life,\n \"CBodyComponent__m_cellX\" AS cx, \"CBodyComponent__m_cellY\" AS cy,\n \"CBodyComponent__m_vecX\" AS vx, \"CBodyComponent__m_vecY\" AS vy\nFROM CCitadelPlayerPawn",
+   "handler": "on_pos_row",
+   "min_ticks": 64
+  }
+ ],
+ "fields": [
+  {
+   "key": "name",
+   "aliases": [
+    "name"
+   ],
+   "decoder": "text"
+  },
+  {
+   "key": "account_id",
+   "aliases": [
+    "steam_id"
+   ],
+   "decoder": "account_id"
+  },
+  {
+   "key": "team",
+   "aliases": [
+    "team"
+   ],
+   "decoder": "raw"
+  },
+  {
+   "key": "slot",
+   "aliases": [
+    "slot"
+   ],
+   "decoder": "u32"
+  },
+  {
+   "key": "hero_id",
+   "aliases": [
+    "hero_id"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "level",
+   "aliases": [
+    "level"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "kills",
+   "aliases": [
+    "kills"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "deaths",
+   "aliases": [
+    "deaths"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "assists",
+   "aliases": [
+    "assists"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "net_worth",
+   "aliases": [
+    "net_worth"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "gold",
+   "aliases": [
+    "gold"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "last_hits",
+   "aliases": [
+    "last_hits"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "denies",
+   "aliases": [
+    "denies"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "hero_damage",
+   "aliases": [
+    "hero_damage"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "hero_healing",
+   "aliases": [
+    "hero_healing"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "obj_damage",
+   "aliases": [
+    "obj_damage"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "health",
+   "aliases": [
+    "health"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "health_max",
+   "aliases": [
+    "health_max"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "streak",
+   "aliases": [
+    "streak"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "rejuv",
+   "aliases": [
+    "rejuv"
+   ],
+   "decoder": "flag"
+  },
+  {
+   "key": "alive",
+   "aliases": [
+    "alive"
+   ],
+   "decoder": "flag"
+  },
+  {
+   "key": "respawn_time",
+   "aliases": [
+    "respawn_time"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "ult_trained",
+   "aliases": [
+    "ult_trained"
+   ],
+   "decoder": "flag"
+  },
+  {
+   "key": "ult_cd_start",
+   "aliases": [
+    "ult_cd_start"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "ult_cd_end",
+   "aliases": [
+    "ult_cd_end"
+   ],
+   "decoder": "num"
+  },
+  {
+   "key": "items",
+   "aliases": [
+    "upgrades"
+   ],
+   "decoder": "items"
+  },
+  {
+   "key": "abilities",
+   "aliases": [
+    "ability_ids",
+    "ability_info"
+   ],
+   "decoder": "abilities"
+  },
+  {
+   "key": "stacks",
+   "aliases": [
+    "stack_ids",
+    "stack_values"
+   ],
+   "decoder": "stacks"
+  }
+ ],
+ "history_keys": [
+  "kills",
+  "deaths",
+  "assists",
+  "net_worth",
+  "gold",
+  "last_hits",
+  "hero_damage",
+  "hero_healing",
+  "obj_damage"
+ ],
+ "constants": {
+  "TICK_RATE": 64,
+  "STEAM64_BASE": 76561197960265728,
+  "HISTORY_STEP_S": 10,
+  "MAX_EVENTS": 300,
+  "CELL_UNITS": 512,
+  "CELL_CENTER": 64,
+  "MAP_RADIUS": 10752,
+  "HEAT_GRID": 64,
+  "TEAMS": [
+   2,
+   3
+  ]
+ }
+}

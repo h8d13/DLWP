@@ -1,0 +1,23 @@
+/* item / ability tooltip */
+.itip {
+  position: fixed; z-index: 60; width: 300px; background: #041f25; border: 1px solid var(--gold-soft);
+  border-top: 3px solid var(--slot, var(--gold)); box-shadow: 0 12px 32px rgba(0, 0, 0, .6); padding: 10px 12px;
+  pointer-events: none; font-size: 12px;
+}
+.itip.weapon { --slot: var(--weapon); }
+.itip.vitality { --slot: var(--vitality); }
+.itip.spirit { --slot: var(--spirit); }
+.itip-head { display: flex; gap: 10px; align-items: center; }
+.itip-head img { width: 38px; height: 38px; object-fit: contain; background: var(--slot, #032126); padding: 3px; }
+.itip-name { font-family: var(--font-display); font-size: 20px; letter-spacing: .04em; line-height: 1.05; }
+.itip-sub { color: var(--muted); font-size: 11px; }
+.itip-stack { margin-top: 6px; color: var(--gold); }
+.itip-desc { margin: 8px 0 0; color: var(--muted); line-height: 1.45; }
+.itip-stats { display: grid; gap: 2px; margin-top: 8px; }
+.itip-stats div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(197, 162, 83, .1); padding: 2px 0; }
+.itip-stats span { color: var(--muted); }
+.itip-tiers { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; }
+.itip-tiers li { color: var(--faint); }
+.itip-tiers li b { display: inline-block; width: 16px; text-align: center; margin-right: 4px; border: 1px solid var(--faint); font-size: 10px; }
+.itip-tiers li.on { color: var(--ink); }
+.itip-tiers li.on b { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }

@@ -1,0 +1,50 @@
+/* HUD: team chips, kills, clock, souls lead */
+.hud {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 10px;
+  background: var(--surface); border: 1px solid var(--gold-line); padding: 8px; position: relative;
+}
+.hud-team { display: flex; gap: 6px; }
+.hud-team.sapphire { flex-direction: row-reverse; }
+.hud-center { display: grid; place-items: center; min-width: 170px; text-align: center; padding: 0 6px; }
+.hud-score { display: flex; align-items: baseline; gap: 12px; font-family: var(--font-display); font-size: 30px; line-height: 1; }
+.hud-score .amber { color: var(--amber); }
+.hud-score .sapphire { color: var(--sapphire); }
+.hud-clock { font-weight: 600; font-size: 15px; letter-spacing: .06em; }
+.hud-lead { font-size: 11px; color: var(--muted); }
+.hud-lead b { font-weight: 600; }
+.team-tag { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
+
+.chip {
+  position: relative; flex: 1 1 0; min-width: 0; max-width: 92px; cursor: pointer; outline: none;
+  background: rgba(2, 26, 30, 0.6); border-top: 3px solid var(--team, var(--gold));
+}
+.chip.amber { --team: var(--amber); }
+.chip.sapphire { --team: var(--sapphire); }
+.chip .portrait { position: relative; aspect-ratio: 1; overflow: hidden; background: #032126; }
+.chip .portrait img { width: 100%; height: 100%; object-fit: cover; }
+.chip .lvl {
+  position: absolute; left: 0; bottom: 0; background: rgba(2, 26, 30, .85); font-size: 11px; font-weight: 600;
+  padding: 0 5px; line-height: 17px;
+}
+.chip .ult {
+  position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 9px; font-weight: 700;
+  background: rgba(2, 26, 30, .85); border: 2px solid var(--faint); color: var(--muted);
+}
+.chip .ult.ready { border-color: var(--gold); background: var(--gold); color: var(--on-gold); box-shadow: 0 0 8px var(--gold); }
+.chip .ult.cd { border-color: var(--muted); width: auto; min-width: 18px; padding: 0 4px; border-radius: 9px; }
+.chip .ult.locked { opacity: .55; }
+.chip .dead {
+  position: absolute; inset: 0; background: rgba(60, 8, 8, .62); display: grid; place-items: center;
+  font-weight: 700; font-size: 16px; text-shadow: 0 1px 4px #000;
+}
+.chip.is-dead .portrait img { filter: grayscale(1) brightness(.6); }
+.chip .souls { text-align: center; font-size: 12px; font-weight: 600; padding: 2px 0 0; }
+.chip .kda { text-align: center; font-size: 10px; color: var(--muted); padding-bottom: 3px; }
+.chip .hp { height: 3px; background: rgba(244, 241, 234, .1); }
+.chip .hp span { display: block; height: 100%; background: var(--good); transition: width .4s; }
+.chip.low-hp .hp span { background: var(--bad); }
+.chip.is-dead .hp span { width: 0 !important; }
+.chip .bank { text-align: center; font-size: 9px; color: var(--gold); min-height: 12px; line-height: 12px; }
+.chip:hover, .chip:focus-visible, .chip.pinned { background: var(--panel-hover); }
+.chip.pinned { box-shadow: inset 0 0 0 1px var(--gold); }

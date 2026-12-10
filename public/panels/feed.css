@@ -1,0 +1,16 @@
+/* match feed */
+.feed { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; display: grid; gap: 2px; align-content: start; }
+.feed li { display: grid; grid-template-columns: 44px 24px 1fr; gap: 8px; align-items: center; font-size: 13px; padding: 3px 4px; }
+.feed li:nth-child(odd) { background: rgba(2, 26, 30, .35); }
+.feed li.faint { display: block; }
+.feed .t { color: var(--faint); font-size: 12px; }
+.feed .who { width: 24px; height: 24px; object-fit: cover; background: #032126; }
+.feed b.amber { --team: var(--amber); }
+.feed b.sapphire { --team: var(--sapphire); }
+.feed .ev-death { color: var(--muted); }
+.feed .hot { color: var(--gold); font-weight: 600; }
+.feed-item { display: inline-flex; align-items: center; gap: 4px; cursor: help; border-bottom: 1px dotted var(--faint); }
+.feed-item img { width: 16px; height: 16px; object-fit: contain; padding: 1px; background: var(--slot, #032126); }
+.feed-item.weapon { --slot: var(--weapon); }
+.feed-item.vitality { --slot: var(--vitality); }
+.feed-item.spirit { --slot: var(--spirit); }

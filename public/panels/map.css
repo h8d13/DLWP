@@ -1,0 +1,4 @@
+/* minimap + heatmap */
+.map-wrap { position: relative; width: 100%; max-width: 720px; margin: 0 auto; aspect-ratio: 1; background: #031e23; }
+.map-wrap canvas { width: 100%; height: 100%; display: block; }
+.map-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; }

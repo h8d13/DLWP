@@ -1,0 +1,16 @@
+/* scoreboard table */
+table.scoreboard { width: 100%; border-collapse: collapse; font-size: 12px; }
+.scoreboard th {
+  text-align: right; font-weight: 500; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--faint); padding: 6px; border-bottom: 1px solid var(--gold-line); cursor: pointer; user-select: none; white-space: nowrap;
+}
+.scoreboard th:first-child, .scoreboard td:first-child { text-align: left; }
+.scoreboard th.sorted { color: var(--gold); }
+.scoreboard td { text-align: right; padding: 4px 6px; border-bottom: 1px solid rgba(197, 162, 83, .08); white-space: nowrap; }
+.scoreboard tr:hover td { background: rgba(14, 78, 88, .5); }
+.scoreboard .p { display: flex; align-items: center; gap: 8px; }
+.scoreboard .p img { width: 26px; height: 26px; object-fit: cover; border-left: 3px solid var(--team); }
+.scoreboard .p .n { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.scoreboard .cell-bar { position: relative; }
+.scoreboard .cell-bar span { position: absolute; right: 6px; bottom: 1px; height: 2px; background: var(--team); border-radius: 1px; opacity: .8; }
+.table-wrap { overflow-x: auto; }

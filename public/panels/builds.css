@@ -1,0 +1,11 @@
+/* where the souls went: versus bars */
+.versus { display: grid; gap: 6px; margin-top: 6px; }
+.vrow { display: grid; grid-template-columns: 48px 1fr 150px 1fr 48px; gap: 8px; align-items: center; font-size: 12px; }
+.vrow b { font-weight: 600; }
+.vrow b:last-child { text-align: right; }
+.vlabel { text-align: center; color: var(--muted); }
+.vbar { display: flex; height: 10px; background: rgba(244, 241, 234, .06); }
+.vbar.a { justify-content: flex-end; }
+.vbar i { display: block; height: 100%; }
+.vbar.a i { background: var(--amber); border-radius: 3px 0 0 3px; }
+.vbar.s i { background: var(--sapphire); border-radius: 0 3px 3px 0; }

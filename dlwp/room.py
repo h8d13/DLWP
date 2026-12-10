@@ -1,0 +1,281 @@
+"""Room: the live state of one match, shared by everyone watching it, plus the push loop."""
+
+import json
+import queue
+import threading
+import time
+import traceback
+
+from .config import (CELL_CENTER, CELL_UNITS, HEAT_GRID, HISTORY_STEP_S, IDLE_STOP_S, MAP_RADIUS,
+                     MAX_EVENTS, PUSH_INTERVAL_S, TEAMS, TICK_RATE)
+from .deadlock_api import clean_text, http_json, num, u32
+from . import events
+from .feed import MatchFeed
+from .fields import HISTORY_KEYS, history_values, parse_player
+
+
+class Room:
+    def __init__(self, match_id):
+        self.match_id = match_id
+        self.lock = threading.RLock()
+        self.clients = set()
+        self.feed = None
+        self.last_viewer = time.time()
+        # match state
+        self.status = {"phase": "idle", "message": ""}
+        self.players = {}
+        self.rules = {}
+        self.tick = 0              # latest server tick (m_nTickBase)
+        self.dirty = False
+        self.history = []          # [{t, players: {entity: [values of HISTORY_KEYS]}}]
+        self.events = []           # [{id, t, type, entity, team, ...}] see events.py
+        self.event_seq = 0
+        self.pos = {}              # controller entity -> [x, y, alive] (world units)
+        self.heat = {}             # controller entity -> {grid cell index: samples}
+        self.heat_samples = []     # [[seq, controller, cell]] recent samples, for incremental pushes
+        self.heat_seq = 0
+        self.heat_pushed = 0
+        self.winner = None
+
+    # ---- feed lifecycle
+    def ensure_feed(self):
+        with self.lock:
+            self.last_viewer = time.time()
+            if self.status["phase"] == "ended":
+                return
+            if self.feed is None or (self.feed.stopped.is_set()):
+                self.feed = MatchFeed(self)
+                self.status = {"phase": "connecting", "message": "Looking for the live broadcast..."}
+                self.feed.start()
+
+    def restart_feed(self):
+        with self.lock:
+            if self.feed:
+                self.feed.stop()
+                self.feed = None
+            if self.status["phase"] == "ended":
+                return
+            if self.clients:
+                self.ensure_feed()
+
+    def maybe_stop_feed(self):
+        with self.lock:
+            if self.clients:
+                self.last_viewer = time.time()
+            elif self.feed and time.time() - self.last_viewer > IDLE_STOP_S:
+                self.feed.stop()
+                self.feed = None
+                self.status = {"phase": "idle", "message": "Paused: no viewers"}
+
+    # ---- upstream callbacks (one per entry in feed.QUERIES)
+    def set_status(self, phase, message):
+        with self.lock:
+            if self.status["phase"] == "ended":
+                return
+            if phase == "waiting" and self.status["phase"] == "live":
+                return
+            self.status = {"phase": phase, "message": clean_text(message, 300)}
+            self.dirty = True
+
+    def on_player_row(self, r):
+        p = parse_player(r)
+        if p["team"] not in TEAMS or not p["hero_id"]:
+            return  # spectators / empty slots
+        with self.lock:
+            self.tick = max(self.tick, r.get("tick_base") or 0)
+            prev = self.players.get(str(p["entity"]))
+            if prev and prev["hero_id"] == p["hero_id"]:
+                for kind, extra in events.detect(prev, p):
+                    self.add_event(kind, p, **extra)
+            self.players[str(p["entity"])] = p
+            if self.status["phase"] != "live":
+                self.status = {"phase": "live", "message": ""}
+            self.record_history()
+            self.dirty = True
+
+    def on_rules_row(self, r):
+        with self.lock:
+            self.rules = {
+                "game_state": u32(r.get("game_state")),
+                "game_start": num(r.get("game_start")),
+                "paused_ticks": num(r.get("paused_ticks")),
+                "paused": bool(r.get("paused")),
+            }
+            win = r.get("winning_team")
+            self.dirty = True
+        if win in TEAMS:
+            self.declare_winner(win)
+
+    def on_pos_row(self, r):
+        try:
+            x = (num(r.get("cx")) - CELL_CENTER) * CELL_UNITS + num(r.get("vx"))
+            y = (num(r.get("cy")) - CELL_CENTER) * CELL_UNITS + num(r.get("vy"))
+        except TypeError:
+            return
+        ctrl = str((u32(r.get("controller")) or 0) & 0x3FFF)
+        alive = num(r.get("life"), 1) == 0
+        with self.lock:
+            if ctrl not in self.players:
+                return  # observers, or a body we cannot tie to a hero yet
+            self.pos[ctrl] = [round(x), round(y), alive]
+            gt = self.game_time()
+            if not alive or gt is None or gt < 0 or self.rules.get("paused"):
+                return
+            gx = int((x + MAP_RADIUS) / (2 * MAP_RADIUS) * HEAT_GRID)
+            gy = int((y + MAP_RADIUS) / (2 * MAP_RADIUS) * HEAT_GRID)
+            if not (0 <= gx < HEAT_GRID and 0 <= gy < HEAT_GRID):
+                return
+            cell = gy * HEAT_GRID + gx
+            grid = self.heat.setdefault(ctrl, {})
+            grid[cell] = grid.get(cell, 0) + 1
+            self.heat_seq += 1
+            self.heat_samples.append([self.heat_seq, ctrl, cell])
+            del self.heat_samples[:-2000]
+            self.dirty = True
+
+    def on_gameover_row(self, r):
+        if r.get("winning_team") in TEAMS:
+            self.declare_winner(r["winning_team"])
+
+    def on_broadcast_end(self):
+        with self.lock:
+            self.status = {"phase": "ended", "message": "Broadcast finished"}
+            self.dirty = True
+        if self.winner is None:
+            threading.Thread(target=self._winner_from_metadata, daemon=True).start()
+
+    # ---- winner
+    def _winner_from_metadata(self):
+        for wait in (30, 120, 600):
+            time.sleep(wait)
+            try:
+                meta = http_json(f"/v1/matches/{self.match_id}/metadata")
+                info = meta.get("match_info", meta)
+                w = info.get("winning_team")
+                if isinstance(w, str):
+                    w = {"Team0": 2, "Team1": 3, "k_ECitadelLobbyTeam_Team0": 2,
+                         "k_ECitadelLobbyTeam_Team1": 3}.get(w)
+                elif isinstance(w, int) and w in (0, 1):
+                    w += 2
+                if w in TEAMS:
+                    self.declare_winner(w)
+                    return
+            except Exception:
+                continue
+
+    def declare_winner(self, team):
+        with self.lock:
+            if self.winner is not None or getattr(self, "_winner_pending", False):
+                return
+            self._winner_pending = True
+        self._apply_winner(team)
+
+    def _apply_winner(self, team):
+        with self.lock:
+            if self.winner is not None:
+                return
+            self.winner = team
+            self.dirty = True
+
+    # ---- events and history
+    def add_event(self, kind, p, **extra):
+        self.event_seq += 1
+        gt = self.game_time()
+        self.events.append({"id": self.event_seq, "t": round(gt, 1) if gt is not None else None,
+                            "type": kind, "entity": p["entity"], "team": p["team"], **extra})
+        del self.events[:-MAX_EVENTS]
+
+    def game_time(self):
+        if not self.rules or not self.tick:
+            return None
+        return (self.tick - self.rules.get("paused_ticks", 0)) / TICK_RATE - self.rules.get("game_start", 0)
+
+    def record_history(self):
+        """Called with the lock held after each player row."""
+        gt = self.game_time()
+        if gt is None or gt < 0 or self.rules.get("paused"):
+            return
+        step = int(gt // HISTORY_STEP_S) * HISTORY_STEP_S
+        if self.history and self.history[-1]["t"] >= step:
+            last = self.history[-1]
+            if last["t"] != step:
+                return
+        else:
+            last = {"t": step, "players": {}}
+            self.history.append(last)
+        for e, p in self.players.items():
+            last["players"][e] = history_values(p)
+
+    # ---- snapshots
+    def snapshot(self, full=False):
+        """Full on connect (all history and events), then only the recent tail every second."""
+        with self.lock:
+            if not full:
+                self.dirty = False
+            snap = {
+                "match_id": self.match_id,
+                "status": self.status,
+                "tick": self.tick,
+                "server_time": self.tick / TICK_RATE if self.tick else None,
+                "game_time": self.game_time(),
+                "paused": self.rules.get("paused", False),
+                "winner": self.winner,
+                "players": sorted(self.players.values(), key=lambda p: (p["team"], p["slot"] or 0)),
+                "history": self.history if full else self.history[-2:],
+                "history_full": full,
+                "history_fields": HISTORY_KEYS,   # names for the values in each history entry
+                "history_step": HISTORY_STEP_S,
+                "events": self.events if full else self.events[-30:],
+                "pos": self.pos,
+                "heat_grid": HEAT_GRID,
+                "map_radius": MAP_RADIUS,
+            }
+            if full:   # whole grids; the client then applies samples with a higher seq
+                snap["heat"] = {c: {str(k): v for k, v in g.items()} for c, g in self.heat.items()}
+                snap["heat_seq"] = self.heat_seq
+            else:
+                snap["heat_add"] = [s for s in self.heat_samples if s[0] > self.heat_pushed]
+                self.heat_pushed = self.heat_seq
+            # detach from live structures before it is serialised outside the lock
+            return json.loads(json.dumps(snap))
+
+    def broadcast(self, event, data):
+        msg = f"event: {event}\ndata: {json.dumps(data, separators=(',', ':'))}\n\n".encode()
+        with self.lock:
+            clients = list(self.clients)
+        for q in clients:
+            try:
+                q.put_nowait(msg)
+            except queue.Full:
+                pass
+
+
+ROOMS = {}  # match_id -> Room, shared by every viewer of that match
+ROOMS_LOCK = threading.Lock()
+
+
+def get_room(match_id, create=False):
+    with ROOMS_LOCK:
+        room = ROOMS.get(match_id)
+        created = False
+        if room is None and create:
+            room = ROOMS[match_id] = Room(match_id)
+            created = True
+    return room, created
+
+
+def pusher():
+    """Pushes match state to browsers at most once a second; stops idle feeds."""
+    while True:
+        time.sleep(PUSH_INTERVAL_S)
+        with ROOMS_LOCK:
+            rooms = list(ROOMS.values())
+        for room in rooms:
+            try:
+                room.maybe_stop_feed()
+                if not room.clients:
+                    continue
+                if room.dirty:
+                    room.broadcast("match", room.snapshot())
+            except Exception:
+                traceback.print_exc()

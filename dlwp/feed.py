@@ -1,0 +1,107 @@
+"""MatchFeed: finds a match's broadcast URL, then runs one LiveQuery per entry in QUERIES."""
+
+import json
+import threading
+import urllib.error
+
+from .deadlock_api import LiveQuery, http_json
+from .fields import players_sql
+
+KNOWN_BROADCASTS = {}  # match_id -> broadcast URL given with --broadcast (skips the spectate request)
+
+# The proxy only emits a row when something changes: do not sample it.
+RULES_SQL = """SELECT tick,
+ "m_pGameRules__m_eGameState" AS game_state,
+ "m_pGameRules__m_flGameStartTime" AS game_start,
+ "m_pGameRules__m_nTotalPausedTicks" AS paused_ticks,
+ "m_pGameRules__m_bGamePaused" AS paused,
+ "m_pGameRules__m_iWinningTeam" AS winning_team
+FROM CCitadelGameRulesProxy"""
+
+GAMEOVER_SQL = 'SELECT tick, winning_team FROM GameOverEvent'
+
+# Hero bodies, for the minimap and heatmap. One row per tick: thinned like the controllers.
+# m_hController links the body to its CCitadelPlayerController (entity index = low 14 bits of the
+# handle; 0xFFFFFF = none, e.g. observers).
+POS_SQL = """SELECT tick, entity_index, "m_iTeamNum" AS team, "m_hController" AS controller,
+ "m_lifeState" AS life,
+ "CBodyComponent__m_cellX" AS cx, "CBodyComponent__m_cellY" AS cy,
+ "CBodyComponent__m_vecX" AS vx, "CBodyComponent__m_vecY" AS vy
+FROM CCitadelPlayerPawn"""
+
+# (name, SQL, Room method that receives each row, min ticks between rows per entity)
+QUERIES = [
+    ("players", players_sql(), "on_player_row", 32),    # at most one row per player every 0.5 s
+    ("rules", RULES_SQL, "on_rules_row", 0),
+    ("gameover", GAMEOVER_SQL, "on_gameover_row", 0),
+    ("positions", POS_SQL, "on_pos_row", 64),           # one position per hero per second
+]
+
+
+class MatchFeed(threading.Thread):
+    """Resolves the broadcast URL, runs the live queries, hands rows to the Room."""
+
+    def __init__(self, room):
+        super().__init__(daemon=True, name=f"feed-{room.match_id}")
+        self.room = room
+        self.match_id = room.match_id
+        self.stopped = threading.Event()
+        self.broadcast_url = None
+        self.queries = []
+
+    def set_status(self, phase, message=""):
+        self.room.set_status(phase, message)
+
+    def run(self):
+        delay = 15
+        while not self.stopped.is_set():
+            try:
+                self.broadcast_url = self.resolve_broadcast()
+            except urllib.error.HTTPError as e:
+                body = e.read().decode(errors="replace")[:400]
+                if e.code == 429:  # spectate quota (6/h per IP without a key): wait exactly as told
+                    try:
+                        delay = max(15, int(json.loads(body)["error"]["next_request_in"]) + 5)
+                    except (ValueError, KeyError, TypeError):
+                        delay = 600
+                    self.set_status("waiting", f"deadlock-api's spectate limit is used up (6 per hour without an API key). Next try in {delay}s")
+                else:
+                    self.set_status("waiting", f"No broadcast yet (HTTP {e.code}: {body[:200]}). Retrying in {delay}s")
+            except Exception as e:
+                self.set_status("waiting", f"Could not reach deadlock-api ({e}). Retrying in {delay}s")
+            if self.broadcast_url:
+                break
+            # spectating is limited to 6/h per IP without a key: back off hard.
+            self.stopped.wait(delay)
+            delay = min(max(delay, 15) * 2, 600)
+        if self.stopped.is_set():
+            return
+        self.set_status("connecting", "Connecting to the live broadcast...")
+        self.queries = [LiveQuery(self, name, sql, getattr(self.room, handler), min_ticks=min_ticks)
+                        for name, sql, handler, min_ticks in QUERIES]
+        for q in self.queries:
+            q.start()
+
+    def resolve_broadcast(self):
+        # Given on the command line (--broadcast), e.g. copied from a Deadlock client's console.
+        if self.match_id in KNOWN_BROADCASTS:
+            return KNOWN_BROADCASTS[self.match_id]
+        # Free endpoint next; it lists broadcasts the API already relays.
+        try:
+            for item in http_json("/v1/matches/live/urls"):
+                if int(item.get("match_id", 0)) == self.match_id and item.get("broadcast_url"):
+                    return item["broadcast_url"]
+        except Exception:
+            pass
+        # Spectate (rate limited, cached server-side for 1h).
+        data = http_json(f"/v1/matches/{self.match_id}/live/url", timeout=60)
+        return data.get("broadcast_url")
+
+    def on_end(self, qname):
+        if qname == "players":
+            self.room.on_broadcast_end()
+
+    def stop(self):
+        self.stopped.set()
+        for q in self.queries:
+            q.close()

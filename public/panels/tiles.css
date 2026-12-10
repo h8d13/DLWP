@@ -1,0 +1,15 @@
+/* stat tiles: team-vs-team numbers */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--gold-line); padding: 10px 12px; }
+.tile small { display: block; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); }
+.tile .vs { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tile .vs b { font-size: 20px; font-weight: 600; }
+.tile .bar { display: flex; height: 6px; margin-top: 6px; gap: 2px; }
+.tile .bar span { display: block; height: 100%; }
+.tile .bar .a { background: var(--amber); border-radius: 3px 0 0 3px; }
+.tile .bar .s { background: var(--sapphire); border-radius: 0 3px 3px 0; }
+.pipbar { display: flex; justify-content: space-between; margin-top: 6px; }
+.pipbar span { display: flex; gap: 2px; }
+.pipbar i { width: 9px; height: 6px; background: rgba(244, 241, 234, .12); border-radius: 1px; }
+.pipbar .amber i.on { background: var(--amber); }
+.pipbar .sapphire i.on { background: var(--sapphire); }
