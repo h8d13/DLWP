@@ -10,7 +10,7 @@
 .hud-score .amber { color: var(--amber); }
 .hud-score .sapphire { color: var(--sapphire); }
 .hud-clock { font-weight: 600; font-size: 15px; letter-spacing: .06em; }
-.hud-lead { font-size: 11px; color: var(--muted); }
+.hud-lead { display: flex; justify-content: space-between; font-size: 12px; min-height: 1.3em; }
 .hud-lead b { font-weight: 600; }
 .team-tag { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
 

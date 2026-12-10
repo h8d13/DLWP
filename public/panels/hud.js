@@ -71,10 +71,13 @@ function render() {
     });
     $(`[data-kills="${team}"]`, root).textContent = teamSum(team, 'kills');
   }
-  const lead = teamSum(2, 'net_worth') - teamSum(3, 'net_worth');
-  $('.hud-lead', root).innerHTML = all.length
-    ? (lead === 0 ? 'Even souls' : `<b class="${lead > 0 ? 'amber' : 'sapphire'}" style="color:var(--team)">${lead > 0 ? 'Amber' : 'Sapphire'}</b> +${fmtK(Math.abs(lead))} souls`)
-    : '';
+  const amber = teamSum(2, 'net_worth'), sapphire = teamSum(3, 'net_worth'), lead = amber - sapphire;
+  // percentage the way the game shows it: the gap as a share of the leading team's souls (5k vs 4k = 20%)
+  const pct = Math.abs(lead) / Math.max(amber, sapphire, 1) * 100;
+  // shown under the leading team's kill count (left = Amber, right = Sapphire)
+  const side = t => all.length && lead !== 0 && (lead > 0) === (t === 2)
+    ? `<b title="${fmtInt(Math.abs(lead))} more souls than the other team" style="color:var(--${t === 2 ? 'amber' : 'sapphire'})">+${pct.toFixed(1)}%</b>` : '';
+  $('.hud-lead', root).innerHTML = `<span>${side(2)}</span><span>${side(3)}</span>`;
   tick();
 }
 
