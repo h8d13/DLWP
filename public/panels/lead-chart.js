@@ -33,8 +33,6 @@ function render() {
     <path d="${area}" fill="${sapphire}" fill-opacity=".35" clip-path="url(#clipS)"/>
     <line class="zero" x1="${CH.l}" x2="${CH.w - CH.r}" y1="${z}" y2="${z}"/>
     <path d="${line}" fill="none" stroke="${cssVar('--ink')}" stroke-opacity=".85" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="${CH.l + 6}" y="${CH.t + 12}" style="fill:var(--muted)">▲ Amber ahead</text>
-    <text x="${CH.l + 6}" y="${CH.h - CH.b - 6}" style="fill:var(--muted)">▼ Sapphire ahead</text>
     ${crosshairLine()}`);
   chart.innerHTML = `<svg viewBox="0 0 ${CH.w} ${CH.h}" role="img" aria-label="Souls lead over time">${parts.join('')}</svg>
     <div class="legend"><span><i style="background:${amber}"></i>Amber lead</span><span><i style="background:${sapphire}"></i>Sapphire lead</span></div>`;

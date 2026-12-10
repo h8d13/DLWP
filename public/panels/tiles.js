@@ -1,7 +1,7 @@
 // Stat tiles: one small team-vs-team number each. To add a tile, add a function to TILES that returns
 // its HTML (or '' to hide it for now). versusTile covers the common shape.
 import {fmtK, fmtInt} from '../core/util.js';
-import {S, listen, players, teamSum, teamTotals} from '../core/state.js';
+import {listen, players, teamSum} from '../core/state.js';
 
 const TILES = [
   () => versusTile('Souls', 'net_worth'),
@@ -10,7 +10,6 @@ const TILES = [
   () => versusTile('Objective damage', 'obj_damage'),
   () => versusTile('Healing', 'hero_healing'),
   () => versusTile('Unspent souls', 'gold'),
-  swingTile,
 ];
 
 let root;
@@ -36,16 +35,4 @@ function versusTile(label, field, fmt = fmtK) {
   return `<div class="tile"><small>${label}</small>
     <div class="vs num"><b class="amber" style="color:var(--amber)">${fmt(a)}</b><b class="sapphire" style="color:var(--sapphire)">${fmt(s)}</b></div>
     <div class="bar" title="Amber ${fmtInt(a)} · Sapphire ${fmtInt(s)}"><span class="a" style="width:${a / tot * 100}%"></span><span class="s" style="width:${s / tot * 100}%"></span></div></div>`;
-}
-
-// Change in souls lead over the last 3 minutes of history.
-function swingTile() {
-  const hist = S.history;
-  if (hist.length < 2) return '';
-  const last = hist[hist.length - 1];
-  const prev = hist.slice().reverse().find(x => x.t <= last.t - 180) || hist[0];
-  const lead = row => { const {a, s} = teamTotals(row); return a - s; };
-  const v = lead(last) - lead(prev), span = last.t - prev.t;
-  return `<div class="tile"><small>Souls swing · last ${Math.round(span / 60)} min</small>
-    <div class="vs num"><b style="color:var(--${v >= 0 ? 'amber' : 'sapphire'})">${v >= 0 ? 'Amber' : 'Sapphire'}</b><b>+${fmtK(Math.abs(v))}</b></div></div>`;
 }
