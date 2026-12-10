@@ -30,12 +30,7 @@ def ultimate(a, b):
         yield "ult", {}
 
 
-def rejuvenator(a, b):
-    if b["rejuv"] and not a["rejuv"]:
-        yield "rejuv", {}
-
-
-DETECTORS = [kills, deaths, purchases, ultimate, rejuvenator]
+DETECTORS = [kills, deaths, purchases, ultimate]
 
 
 def detect(a, b):

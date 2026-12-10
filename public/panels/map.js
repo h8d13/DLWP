@@ -1,21 +1,29 @@
-// Minimap: time-spent heatmap (both teams, one team, or the highlighted hero) and objectives.
-import {$, cssVar, teamColor, panelHead, segHtml, segButtons} from '../core/util.js';
-import {S, listen, playerBy, teamOf} from '../core/state.js';
+// Minimap: time-spent heatmap (both teams, one team, or one hero picked below the map / hovered elsewhere) and objectives.
+import {$, esc, TEAM, cssVar, teamColor, panelHead, segHtml, segButtons} from '../core/util.js';
+import {S, listen, players, playerBy, teamOf, heroOf} from '../core/state.js';
 
-let root, canvas, heatTeam = 'both';
+let root, canvas, heroRow, heatTeam = 'both', mapHero = null;
 const images = {};
 
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Map', 'Where each team has spent its time since we joined · hover a hero to see just them')
+  html: panelHead('Map', 'Where each team has spent its time since we joined · pick a hero below the map to see just them')
     + segHtml('Heatmap team', [['both', 'Both teams'], ['2', 'Amber'], ['3', 'Sapphire']], 'both')
     + `<div class="map-wrap"><canvas width="720" height="720" role="img" aria-label="Minimap with position heatmap"></canvas>
-         <div class="map-empty faint">Positions appear once the live broadcast is flowing.</div></div>`,
+         <div class="map-empty faint">Positions appear once the live broadcast is flowing.</div></div>
+       <div class="map-heroes" role="group" aria-label="Show one hero's heatmap"></div>`,
   mount(el) {
     root = el;
     canvas = $('canvas', el);
-    segButtons($('.seg', el), v => { heatTeam = v; render(); });
+    segButtons($('.seg', el), v => { heatTeam = v; mapHero = null; render(); });
+    heroRow = $('.map-heroes', el);
+    heroRow.addEventListener('click', e => {
+      const b = e.target.closest('button[data-entity]');
+      if (!b) return;
+      mapHero = mapHero === b.dataset.entity ? null : b.dataset.entity;
+      render();
+    });
     listen('match', render);
     listen('highlight', render);
   },
@@ -38,13 +46,30 @@ function render() {
   const img = image(S.assets.map && S.assets.map.image);
   if (img) { ctx.globalAlpha = .55; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; }
   $('.map-empty', root).classList.toggle('hidden', Object.keys(m.pos || {}).length > 0);
+  renderHeroes();
   drawHeat(ctx, W, H, m.heat_grid || 64);
   drawObjectives(ctx, W, H);
 }
 
 // heat: one hero (highlighted), one team, or both; sqrt scale so a few hot cells do not wash out the rest
+// hero buttons under the map: click to keep one hero's heatmap, click again (or a team button) for all
+function renderHeroes() {
+  const list = players();
+  const key = list.map(p => `${p.entity}:${p.hero_id}`).join() + `|${mapHero}|${!!S.assets.heroes}`;
+  if (heroRow.dataset.key === key) return;
+  heroRow.dataset.key = key;
+  heroRow.innerHTML = list.map(p => {
+    const h = heroOf(p), on = String(p.entity) === mapHero;
+    return `<button type="button" class="${TEAM[p.team]}" data-entity="${p.entity}" aria-pressed="${on}" title="${esc(h.name || '')}">`
+      + (h.icon ? `<img src="${esc(h.icon)}" alt="${esc(h.name || '')}">` : esc((h.name || '?').slice(0, 2))) + '</button>';
+  }).join('');
+}
+
+function focusHero() { return mapHero || (S.highlight != null ? String(S.highlight) : null); }
+
 function drawHeat(ctx, W, H, G) {
-  const pick = c => S.highlight ? String(c) === String(S.highlight)
+  const focus = focusHero();
+  const pick = c => focus ? String(c) === focus
                   : heatTeam === 'both' || String(teamOf(c)) === heatTeam;
   const sum = {};
   let max = 0;
@@ -53,7 +78,7 @@ function drawHeat(ctx, W, H, G) {
     for (const [cell, n] of Object.entries(grid)) max = Math.max(max, sum[cell] = (sum[cell] || 0) + n);
   }
   if (!max) return;
-  const hp = S.highlight && playerBy(S.highlight);
+  const hp = focus && playerBy(focus);
   const color = hp ? teamColor(hp.team) : heatTeam === 'both' ? cssVar('--gold') : teamColor(Number(heatTeam));
   const off = document.createElement('canvas');
   off.width = W; off.height = H;

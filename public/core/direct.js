@@ -75,7 +75,6 @@ function* detect(a, b) {
   for (const i of b.items) if (!old.has(i)) yield ['buy', {item: i}];
   for (const i of a.items) if (!now.has(i)) yield ['sell', {item: i}];
   if (b.ult_cd_start > a.ult_cd_start + 1 && b.ult_cd_end > b.ult_cd_start) yield ['ult', {}];
-  if (b.rejuv && !a.rejuv) yield ['rejuv', {}];
 }
 
 // ------------------------------------------------------------------ one match (copy of dlwp/room.py)
