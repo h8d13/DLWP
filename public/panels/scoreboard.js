@@ -1,5 +1,5 @@
 // Scoreboard: sortable table of every player. Hovering a row highlights that hero in the charts and map.
-// Add a column to COLS: {key, label, calc?(p, minutes), bar?: true (draws a small bar under the value)}.
+// Add a column to COLS: {key, label, calc?(p, minutes), fmt?(value) -> text, bar?: true (draws a small bar under the value)}.
 import {$, esc, fmtK, fmtInt, TEAM, panelHead} from '../core/util.js';
 import {S, listen, setHighlight, players, heroOf, gameMinutes} from '../core/state.js';
 
@@ -12,8 +12,9 @@ const COLS = [
   {key: 'statues', label: 'Statues'},
   {key: 'spm', label: 'Souls/min', calc: (p, m) => m ? p.net_worth / m : 0},
   {key: 'last_hits', label: 'LH'}, {key: 'denies', label: 'Den'},
-  {key: 'hero_damage', label: 'Hero dmg', bar: true},
   {key: 'dpm', label: 'Dmg/min', calc: (p, m) => m ? p.hero_damage / m : 0},
+  {key: 'dps', label: 'Dmg/souls', calc: p => p.net_worth ? p.hero_damage / p.net_worth : 0, fmt: v => v.toFixed(2)},
+  {key: 'hero_damage', label: 'Hero dmg', bar: true},
   {key: 'hero_healing', label: 'Healing', bar: true},
   {key: 'obj_damage', label: 'Obj dmg', bar: true},
 ];
@@ -61,7 +62,7 @@ function render() {
     return `<tr class="${TEAM[p.team]}" data-entity="${p.entity}">` + COLS.map(c => {
       if (c.key === 'hero') return `<td><div class="p">${h.icon ? `<img src="${esc(h.icon)}" alt="">` : ''}<div><div>${esc(h.name)}</div><div class="n faint">${esc(p.name)}</div></div></div></td>`;
       const v = val(p, c);
-      const text = c.bar && !c.calc ? fmtK(v) : fmtInt(v);
+      const text = c.fmt ? c.fmt(v) : c.bar && !c.calc ? fmtK(v) : fmtInt(v);
       return c.bar ? `<td class="cell-bar num">${text}<span style="width:${Math.max(2, v / max[c.key] * 48)}px"></span></td>` : `<td class="num">${text}</td>`;
     }).join('') + '</tr>';
   }).join('');

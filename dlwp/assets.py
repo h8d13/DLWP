@@ -125,7 +125,28 @@ def build_assets():
     except Exception:
         traceback.print_exc()
         game_map = None
-    return {"heroes": heroes, "items": items, "map": game_map}
+    return {"heroes": heroes, "items": items, "map": game_map, "icons": _category_icons()}
+
+
+# the game's own icons for the item categories and souls, by file name in /v1/assets/icons
+CATEGORY_ICONS = {"weapon": "citadel_build_tag_weapon.svg", "vitality": "citadel_build_tag_vitality.svg",
+                  "spirit": "citadel_build_tag_spirit.svg", "souls": "hud/icons/icon_soul.svg"}
+
+
+def _category_icons():
+    urls = []
+
+    def walk(x):
+        if isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, str) and x.startswith("http"):
+            urls.append(x)
+    try:
+        walk(http_json("/v1/assets/icons", timeout=30))
+    except Exception:
+        traceback.print_exc()
+    return {key: next((u for u in urls if u.endswith("/" + name)), None) for key, name in CATEGORY_ICONS.items()}
 
 
 def get_assets():
