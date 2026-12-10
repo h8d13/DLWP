@@ -8,8 +8,3 @@
 .tile .bar span { display: block; height: 100%; }
 .tile .bar .a { background: var(--amber); border-radius: 3px 0 0 3px; }
 .tile .bar .s { background: var(--sapphire); border-radius: 0 3px 3px 0; }
-.pipbar { display: flex; justify-content: space-between; margin-top: 6px; }
-.pipbar span { display: flex; gap: 2px; }
-.pipbar i { width: 9px; height: 6px; background: rgba(244, 241, 234, .12); border-radius: 1px; }
-.pipbar .amber i.on { background: var(--amber); }
-.pipbar .sapphire i.on { background: var(--sapphire); }

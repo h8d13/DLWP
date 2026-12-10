@@ -1,7 +1,7 @@
 // Stat tiles: one small team-vs-team number each. To add a tile, add a function to TILES that returns
-// its HTML (or '' to hide it for now). versusTile / countTile cover the common shapes.
+// its HTML (or '' to hide it for now). versusTile covers the common shape.
 import {fmtK, fmtInt} from '../core/util.js';
-import {S, listen, players, teamSum, teamTotals, ultState} from '../core/state.js';
+import {S, listen, players, teamSum, teamTotals} from '../core/state.js';
 
 const TILES = [
   () => versusTile('Souls', 'net_worth'),
@@ -10,8 +10,6 @@ const TILES = [
   () => versusTile('Objective damage', 'obj_damage'),
   () => versusTile('Healing', 'hero_healing'),
   () => versusTile('Unspent souls', 'gold'),
-  () => countTile('Heroes alive', p => p.alive, 6),
-  () => countTile('Ultimates ready', p => ultState(p).cls === 'ready', 6),
   swingTile,
 ];
 
@@ -38,16 +36,6 @@ function versusTile(label, field, fmt = fmtK) {
   return `<div class="tile"><small>${label}</small>
     <div class="vs num"><b class="amber" style="color:var(--amber)">${fmt(a)}</b><b class="sapphire" style="color:var(--sapphire)">${fmt(s)}</b></div>
     <div class="bar" title="Amber ${fmtInt(a)} · Sapphire ${fmtInt(s)}"><span class="a" style="width:${a / tot * 100}%"></span><span class="s" style="width:${s / tot * 100}%"></span></div></div>`;
-}
-
-// How many heroes per team pass test(p), out of `of`, as pips.
-function countTile(label, test, of) {
-  const n = t => players().filter(p => p.team === t && test(p)).length;
-  const a = n(2), s = n(3);
-  const pips = k => Array.from({length: of}, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('');
-  return `<div class="tile"><small>${label}</small>
-    <div class="vs num"><b style="color:var(--amber)">${a}</b><b style="color:var(--sapphire)">${s}</b></div>
-    <div class="pipbar"><span class="amber">${pips(a)}</span><span class="sapphire">${pips(s)}</span></div></div>`;
 }
 
 // Change in souls lead over the last 3 minutes of history.

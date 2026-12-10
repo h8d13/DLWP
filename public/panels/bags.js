@@ -35,8 +35,8 @@ function render() {
     if (ev.own) { s.saved++; s.savedSouls += ev.souls || 0; } else { s.taken++; s.takenSouls += ev.souls || 0; }
   }
   totals.innerHTML = [2, 3].map(t => `<div class="${TEAM[t]}"><b style="color:var(--team)">${TEAM_NAME[t]}</b>
-    <span>took <b class="num">${sum[t].taken}</b> · <b class="num">${fmtK(sum[t].takenSouls)}</b> souls</span>
-    <span class="faint">saved ${sum[t].saved} · ${fmtK(sum[t].savedSouls)}</span></div>`).join('');
+    <span>took <b class="num">${sum[t].taken}</b> - <b class="num">${fmtK(sum[t].takenSouls)}</b> souls</span>
+    <span class="faint">saved ${sum[t].saved} - ${fmtK(sum[t].savedSouls)} souls</span></div>`).join('');
   list.innerHTML = bags.slice(-MAX_LINES).reverse().map(ev => {
     const who = name(ev.entity), whose = name(ev.victim);
     return `<li><span class="t num">${fmtClock(ev.t)}</span>${who.icon ? `<img class="who" src="${esc(who.icon)}" alt="">` : '<span></span>'}`
