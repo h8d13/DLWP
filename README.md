@@ -2,7 +2,7 @@
 
 A Deadlock Watch Party site made for DLNS [hackathon](https://hackathon.dlns.gg/)
 
-Uses the unofficial [API](https://deadlock-api.com/)
+Uses the unofficial [API](https://api.deadlock-api.com/docs)
 
 > Zero dependencies beyond Python interpreter.
 
@@ -48,5 +48,7 @@ podman run --rm -p 8000:8000 dlwp
 ```
 
 ---
+
+If you can't be fucked, there is a deployed version here on github.
 
 That's it folks.
