@@ -11,6 +11,7 @@ const EVENTS = {
   rejuv: {kind: 'fight', text: (who, ev) => `${who} secured the <b>Rejuvenator</b> for ${TEAM_NAME[ev.team]}`},
   buy:   {kind: 'items', text: (who, ev, item) => `${who} bought ${item}`},
   sell:  {kind: 'items', text: (who, ev, item) => `${who} sold ${item}`},
+  upgrade: {kind: 'items', text: (who, ev, item) => `${who} upgraded ${chip(ev.from)} to ${item}`},
   ult:   {kind: 'ult',   text: who => `${who} used their ultimate`},
 };
 const FILTERS = [['all', 'All'], ['fight', 'Kills & deaths'], ['items', 'Items'], ['ult', 'Ultimates']];
@@ -35,15 +36,33 @@ function line(ev) {
   const p = playerBy(ev.entity);
   const h = p ? heroOf(p) : {name: 'Someone'};
   const who = `<b class="${TEAM[ev.team]}" style="color:var(--team)">${esc(h.name)}</b>`;
-  const it = ev.item && itemOf(ev.item);
-  const item = it ? `<span class="feed-item ${esc(it.slot || '')}" data-tip="${ev.item}">${it.image ? `<img src="${esc(it.image)}" alt="">` : ''}${esc(it.name)}</span>` : 'an item';
   const def = EVENTS[ev.type];
-  const text = def ? def.text(who, ev, item) : esc(ev.type);
+  const text = def ? def.text(who, ev, chip(ev.item)) : esc(ev.type);
   return `<li class="ev-${esc(ev.type)}"><span class="t num">${fmtClock(ev.t)}</span>${h.icon ? `<img class="who" src="${esc(h.icon)}" alt="">` : ''}<span>${text}</span></li>`;
+}
+
+function chip(id) {
+  const it = id && itemOf(id);
+  return it ? `<span class="feed-item ${esc(it.slot || '')}" data-tip="${id}">${it.image ? `<img src="${esc(it.image)}" alt="">` : ''}${esc(it.name)}</span>` : 'an item';
+}
+
+// A buy that consumed one of the item's components (same hero, same moment) is one upgrade, not a sale + a buy.
+function mergeUpgrades(events) {
+  const key = (ev, item) => `${ev.entity}|${ev.t}|${item}`;
+  const sells = new Map(events.filter(ev => ev.type === 'sell').map(ev => [key(ev, ev.item), ev]));
+  const used = new Set(), out = [];
+  for (const ev of events) {
+    if (ev.type === 'buy') {
+      const from = ((itemOf(ev.item) || {}).components || []).map(c => sells.get(key(ev, c))).find(s => s && !used.has(s));
+      if (from) { used.add(from); out.push({...ev, type: 'upgrade', from: from.item}); continue; }
+    }
+    out.push(ev);
+  }
+  return out.filter(ev => !used.has(ev));
 }
 
 function render() {
   if (!S.match) return;
-  const shown = S.events.filter(ev => filter === 'all' || (EVENTS[ev.type] && EVENTS[ev.type].kind === filter)).slice(-MAX_LINES).reverse();
+  const shown = mergeUpgrades(S.events).filter(ev => filter === 'all' || (EVENTS[ev.type] && EVENTS[ev.type].kind === filter)).slice(-MAX_LINES).reverse();
   list.innerHTML = shown.map(line).join('') || '<li class="faint">Events show up here as they happen from now on.</li>';
 }

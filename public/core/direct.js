@@ -225,6 +225,23 @@ async function resolveBroadcast(matchId) {
   return data.broadcast_url;
 }
 
+// A found broadcast URL is kept per match (and put in the address bar as &b=), so reloads, coming back
+// and shared links never spend a spectate request again.
+const CACHE_MS = 4 * 3600 * 1000;
+const cacheKey = id => `dlwp.broadcast.${id}`;
+function cachedBroadcast(matchId) {
+  try {
+    const c = JSON.parse(localStorage.getItem(cacheKey(matchId)));
+    if (c && c.url && Date.now() - c.at < CACHE_MS) return c.url;
+  } catch { /* ignore */ }
+  return null;
+}
+function rememberBroadcast(matchId, url) {
+  try { localStorage.setItem(cacheKey(matchId), JSON.stringify({url, at: Date.now()})); } catch { /* ignore */ }
+  const q = new URLSearchParams(location.search);
+  if (q.get('b') !== url) { q.set('b', url); history.replaceState(null, '', `?${q}`); }
+}
+
 // Bytes received per query, logged every 10 s (direct mode receives every row before thinning).
 const traffic = {};
 setInterval(() => {
@@ -319,7 +336,7 @@ export async function startDirect(matchId, {onSnapshot, key = '', broadcastUrl =
   SPEC = await (await fetch(specUrl)).json();
   C = SPEC.constants;
   const room = new DirectRoom(matchId);
-  const feed = {stopped: false, abort: new AbortController(), broadcastUrl};
+  const feed = {stopped: false, abort: new AbortController(), broadcastUrl: broadcastUrl || cachedBroadcast(matchId)};
   let sentFull = false;
   const push = setInterval(() => {
     if (!sentFull) { sentFull = true; onSnapshot(room.snapshot(true)); }
@@ -327,23 +344,29 @@ export async function startDirect(matchId, {onSnapshot, key = '', broadcastUrl =
   }, 1000);
 
   (async () => {
-    let delay = 15;
+    // every spectate attempt counts against the 6/h quota, failed ones too: retry slowly
+    let delay = 60;
     while (!feed.broadcastUrl && !feed.stopped) {
       try {
         feed.broadcastUrl = await resolveBroadcast(matchId);
         if (!feed.broadcastUrl) room.setStatus('waiting', `No broadcast for this match yet. Retrying in ${delay}s`);
       } catch (e) {
-        if (e.status === 429) {  // spectate quota used up: wait exactly as told
+        if (e.status === 429) {  // quota used up: wait exactly as told
           try { delay = Math.max(15, Number(JSON.parse(e.body).error.next_request_in) + 5) || 600; } catch { delay = 600; }
           room.setStatus('waiting', `deadlock-api's spectate limit for your network is used up (6 per hour without an API key). Next try in ${delay}s`);
+        } else if (e.status === 400 || e.status === 404) {  // finished, not started or wrong ID: retrying will not help
+          room.setStatus('error', `This match is not live (${message(e.body)}). Check the ID, or pick a match that is being played right now.`);
+          return;
         } else {
-          room.setStatus('waiting', `No broadcast yet (${e.message}). Retrying in ${delay}s`);
+          room.setStatus('waiting', `Could not get the broadcast (${e.status ? message(e.body) : e.message}). Retrying in ${delay}s`);
         }
       }
       if (feed.broadcastUrl) break;
       await sleep(delay * 1000);
-      delay = Math.min(Math.max(delay, 15) * 2, 600);
+      delay = Math.min(delay * 2, 600);
     }
+    if (feed.stopped) return;
+    rememberBroadcast(matchId, feed.broadcastUrl);
     room.setStatus('connecting', 'Connecting to the live broadcast…');
     for (const q of SPEC.queries) runQuery(room, feed, q);
   })();

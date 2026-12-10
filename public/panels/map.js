@@ -1,6 +1,6 @@
-// Minimap: time-spent heatmap (both teams, one team, or the highlighted hero), objectives, live hero positions.
-import {$, TEAM, cssVar, teamColor, panelHead, segHtml, segButtons} from '../core/util.js';
-import {S, listen, playerBy, teamOf, heroOf} from '../core/state.js';
+// Minimap: time-spent heatmap (both teams, one team, or the highlighted hero) and objectives.
+import {$, cssVar, teamColor, panelHead, segHtml, segButtons} from '../core/util.js';
+import {S, listen, playerBy, teamOf} from '../core/state.js';
 
 let root, canvas, heatTeam = 'both';
 const images = {};
@@ -9,15 +9,13 @@ export default {
   className: 'panel chart-panel',
   css: true,
   html: panelHead('Map', 'Where each team has spent its time since we joined · hover a hero to see just them')
-    + segHtml('Heatmap team', [['both', 'Both teams'], ['2', 'Amber'], ['3', 'Sapphire']], 'both',
-              '<label class="seg-check"><input type="checkbox" class="show-live" checked> Live positions</label>')
+    + segHtml('Heatmap team', [['both', 'Both teams'], ['2', 'Amber'], ['3', 'Sapphire']], 'both')
     + `<div class="map-wrap"><canvas width="720" height="720" role="img" aria-label="Minimap with position heatmap"></canvas>
          <div class="map-empty faint">Positions appear once the live broadcast is flowing.</div></div>`,
   mount(el) {
     root = el;
     canvas = $('canvas', el);
     segButtons($('.seg', el), v => { heatTeam = v; render(); });
-    $('.show-live', el).addEventListener('change', render);
     listen('match', render);
     listen('highlight', render);
   },
@@ -34,7 +32,6 @@ function image(url) {
 function render() {
   const m = S.match;
   if (!canvas || !m) return;
-  const R = (S.assets.map && S.assets.map.radius) || m.map_radius || 10752;
   const W = canvas.width, H = canvas.height;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, W, H);
@@ -43,7 +40,6 @@ function render() {
   $('.map-empty', root).classList.toggle('hidden', Object.keys(m.pos || {}).length > 0);
   drawHeat(ctx, W, H, m.heat_grid || 64);
   drawObjectives(ctx, W, H);
-  if ($('.show-live', root).checked) drawHeroes(ctx, W, H, R, m.pos || {});
 }
 
 // heat: one hero (highlighted), one team, or both; sqrt scale so a few hot cells do not wash out the rest
@@ -85,24 +81,5 @@ function drawObjectives(ctx, W, H) {
     ctx.fillStyle = name.startsWith('team0') ? cssVar('--amber') : cssVar('--sapphire');
     ctx.strokeStyle = '#021a1e'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.rect(x - r, y - r, 2 * r, 2 * r); ctx.fill(); ctx.stroke();
-  }
-}
-
-function drawHeroes(ctx, W, H, R, pos) {
-  const toX = x => (x + R) / (2 * R) * W;
-  const toY = y => (1 - (y + R) / (2 * R)) * H;
-  for (const [c, [x, y, alive]] of Object.entries(pos)) {
-    if (!alive) continue;
-    const p = playerBy(c);
-    if (!p) continue;
-    const px = toX(x), py = toY(y), r = S.highlight && String(S.highlight) === String(c) ? 17 : 13;
-    ctx.save();
-    ctx.beginPath(); ctx.arc(px, py, r + 2, 0, Math.PI * 2);
-    ctx.fillStyle = cssVar(`--${TEAM[p.team]}`); ctx.fill();
-    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.clip();
-    const icon = image(heroOf(p).icon);
-    if (icon) ctx.drawImage(icon, px - r, py - r, 2 * r, 2 * r);
-    else { ctx.fillStyle = '#032126'; ctx.fill(); }
-    ctx.restore();
   }
 }

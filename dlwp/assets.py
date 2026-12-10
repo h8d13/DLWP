@@ -93,11 +93,13 @@ def build_assets():
                            "icon": _first(img, "icon_image_small_webp", "icon_image_small"),
                            "card": _first(img, "icon_hero_card_webp", "icon_hero_card"),
                            "minimap": _first(img, "minimap_image_webp", "minimap_image")}
-    items = {}
+    items, by_class, components = {}, {}, {}
     for it in http_json("/v1/assets/items", timeout=90):
         t = it.get("type")
         if t not in ("upgrade", "ability"):
             continue
+        by_class[it.get("class_name")] = it["id"]
+        components[it["id"]] = it.get("component_items") or []
         props = it.get("properties") or {}
         desc = it.get("description") or {}
         if isinstance(desc, str):
@@ -112,6 +114,8 @@ def build_assets():
             "image": _first(it, "shop_image_small_webp", "shop_image_small", "image_webp", "image",
                             "shop_image_webp", "shop_image"),
         }
+    for iid, names in components.items():  # buying an item consumes these: the feed shows an upgrade, not a sale
+        items[iid]["components"] = [by_class[n] for n in names if n in by_class]
     try:
         m = http_json("/v1/assets/map", timeout=30)
         img = m.get("images") or {}
