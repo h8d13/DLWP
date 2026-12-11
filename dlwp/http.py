@@ -13,6 +13,7 @@ from .assets import get_assets
 from .config import PUBLIC
 from .room import get_room
 
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "DLWP/1.0"
     protocol_version = "HTTP/1.1"

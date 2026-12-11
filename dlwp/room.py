@@ -6,10 +6,20 @@ import threading
 import time
 import traceback
 
-from .config import (CELL_CENTER, CELL_UNITS, HEAT_GRID, HISTORY_STEP_S, IDLE_STOP_S, MAP_RADIUS,
-                     MAX_EVENTS, PUSH_INTERVAL_S, TEAMS, TICK_RATE)
-from .deadlock_api import clean_text, http_json, num, u32
 from . import events
+from .config import (
+    CELL_CENTER,
+    CELL_UNITS,
+    HEAT_GRID,
+    HISTORY_STEP_S,
+    IDLE_STOP_S,
+    MAP_RADIUS,
+    MAX_EVENTS,
+    PUSH_INTERVAL_S,
+    TEAMS,
+    TICK_RATE,
+)
+from .deadlock_api import clean_text, http_json, num, u32
 from .feed import MatchFeed
 from .fields import HISTORY_KEYS, history_values, parse_player
 

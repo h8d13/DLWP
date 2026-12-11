@@ -51,7 +51,6 @@ function render() {
   drawObjectives(ctx, W, H);
 }
 
-// heat: one hero (highlighted), one team, or both; sqrt scale so a few hot cells do not wash out the rest
 // hero buttons under the map: click to keep one hero's heatmap, click again (or a team button) for all
 function renderHeroes() {
   const list = players();
@@ -67,6 +66,7 @@ function renderHeroes() {
 
 function focusHero() { return mapHero || (S.highlight != null ? String(S.highlight) : null); }
 
+// heat: one hero (highlighted), one team, or both; sqrt scale so a few hot cells do not wash out the rest
 function drawHeat(ctx, W, H, G) {
   const focus = focusHero();
   const pick = c => focus ? String(c) === focus
@@ -97,8 +97,7 @@ function drawHeat(ctx, W, H, G) {
   ctx.restore();
 }
 
-// objectives come from the map asset: left/top are the top-left corner of the game's marker (like CSS margins),
-// a 30% x 8% box for the cores and 10% x 10% for the rest, so the structure sits at that corner plus half the box
+// the map asset gives each marker's top-left corner; the structure sits at its centre (cores 30% x 8%, rest 10% x 10%)
 function drawObjectives(ctx, W, H) {
   const objs = (S.assets.map && S.assets.map.objectives) || {};
   for (const [name, o] of Object.entries(objs)) {

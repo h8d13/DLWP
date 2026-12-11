@@ -22,7 +22,7 @@ def _first(d, *keys):
     return None
 
 
-TAG_RE = re.compile(r"<svg.*?</svg>|<[^>]+>", re.S)
+TAG_RE = re.compile(r"<svg.*?</svg>|<[^>]+>", re.DOTALL)
 VAR_RE = re.compile(r"\{s:(\w+)\}")
 
 

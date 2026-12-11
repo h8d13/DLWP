@@ -75,7 +75,6 @@ class MatchFeed(threading.Thread):
                 self.set_status("waiting", f"Could not reach deadlock-api ({e}). Retrying in {delay}s")
             if self.broadcast_url:
                 break
-            # spectating is limited to 6/h per IP without a key: back off hard.
             self.stopped.wait(delay)
             delay = min(max(delay, 15) * 2, 600)
         if self.stopped.is_set():

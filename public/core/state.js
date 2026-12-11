@@ -38,8 +38,6 @@ export const itemOf = id => S.assets.items[id];
 export const teamSum = (team, f) => players().filter(p => p.team === team)
   .reduce((acc, p) => acc + (typeof f === 'function' ? f(p) : p[f]), 0);
 
-// History rows are {t, players: {entity: {net_worth, kills, ...}}}: every field marked history=True in
-// dlwp/fields.py, sampled every history_step game seconds.
 // Team totals of one field in one history row.
 export function teamTotals(row, key = 'net_worth') {
   let a = 0, s = 0;
@@ -79,6 +77,7 @@ export function ultState(p, now = serverNow()) {
 }
 
 // The server sends history values as arrays in the order of m.history_fields; name them once here.
+// Rows become {t, players: {entity: {net_worth, kills, ...}}}: the history=True fields of dlwp/fields.py.
 function nameHistory(row, keys) {
   const players = {};
   for (const [e, v] of Object.entries(row.players)) {

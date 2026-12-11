@@ -9,16 +9,6 @@ runs one live SQL stream per match (shared by everyone watching it) and serves t
 
 Run:  python3 server.py  [--host 0.0.0.0] [--port 8000]
 Env:  DEADLOCK_API_KEY (optional, sent as X-API-KEY for higher spectate limits)
-
-Code lives in dlwp/:
-  config.py        constants and settings
-  deadlock_api.py  requests, value decoding, LiveQuery (one live SQL stream)
-  fields.py        every per-player stat, declared once (SQL, parsing, history)
-  events.py        feed event detectors (kill, death, buy, ...)
-  feed.py          broadcast lookup + the list of live queries
-  room.py          one match's state, snapshots, push loop
-  assets.py        hero/item/map assets
-  http.py          routes
 """
 
 import argparse

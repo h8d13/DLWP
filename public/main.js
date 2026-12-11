@@ -1,15 +1,9 @@
-/* DLWP live match stats.
-   ./                 match ID box
-   ./?m=<id>          live stats for one match
-   ./?m=<id>&b=<url>  same, with a known broadcast URL (direct mode; saves a spectate request)
-   Two ways to get data, picked automatically:
-     server mode  served by server.py: one shared feed over SSE (api/rooms/<id>/events)
-     direct mode  any static host (GitHub Pages): the browser talks to deadlock-api itself (core/direct.js)
+/* DLWP live match stats. Data comes from server.py over SSE, or on a static host from deadlock-api
+   directly (core/direct.js); ?m=<id> picks the match, &b=<url> gives a known broadcast URL.
    All paths are relative so the page also works from a sub-folder.
 
    Every display is a module in panels/, loaded from its slot in index.html:
      <div data-panel="feed"></div>   ->   panels/feed.js (+ panels/feed.css if the module sets css: true)
-   To add a display, write panels/<id>.js and put a slot for it in index.html. To remove one, delete its slot.
    A panel module's default export: {className?, html?, css?, mount(el)}
      - html:  markup put inside the slot
      - mount: grab elements from el, then listen('match' | 'tick' | 'highlight' | 'pin', fn) (see core/state.js) */

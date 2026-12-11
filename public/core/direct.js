@@ -50,7 +50,7 @@ const DECODERS = {
     }
     return out;
   },
-  statbuffs: r => {  // copy of _statbuffs in dlwp/fields.py
+  statbuffs: r => {
     const out = [], seen = new Set(), src = r.sb_src || [], typ = r.sb_type || [], val = r.sb_val || [];
     for (let i = 0; i < Math.min(src.length, typ.length, val.length); i++) {
       const sid = u32(src[i]), t = u32(typ[i]), v = val[i];
@@ -148,7 +148,7 @@ class DirectRoom {
     this.dirty = true;
   }
 
-  on_bag_row(r) {  // copy of Room.on_bag_row
+  on_bag_row(r) {
     const p = this.players[this.pawnCtrl[num(r.pickup_player) & 0x3FFF]];
     const v = this.players[this.pawnCtrl[num(r.victim_player) & 0x3FFF]];
     if (!p) return;
@@ -237,7 +237,7 @@ async function resolveBroadcast(matchId) {
       if (Number(item.match_id) === matchId && item.broadcast_url) return item.broadcast_url;
     }
   } catch { /* fall through to spectate */ }
-  const data = await getJson(`/v1/matches/${matchId}/live/url`);  // spectate: 6/h per IP without a key
+  const data = await getJson(`/v1/matches/${matchId}/live/url`);  // spectate
   return data.broadcast_url;
 }
 
@@ -360,7 +360,7 @@ export async function startDirect(matchId, {onSnapshot, key = '', broadcastUrl =
   }, 1000);
 
   (async () => {
-    // every spectate attempt counts against the 6/h quota, failed ones too: retry slowly
+    // failed spectate attempts count against the quota too: retry slowly
     let delay = 60;
     while (!feed.broadcastUrl && !feed.stopped) {
       try {

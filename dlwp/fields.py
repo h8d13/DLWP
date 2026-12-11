@@ -2,16 +2,14 @@
 
 Each Field gives the key the browser sees (p.<key>), the CCitadelPlayerController column(s) it comes
 from, and how to decode them. The live SQL, the player dict and the stats history are all built from
-PLAYER_FIELDS, so adding a stat is one line here; it then shows up in the browser as p.<key>.
-history=True also records it every HISTORY_STEP_S game seconds for charts (S.history rows in the
-browser: row.players[entity].<key>).
+PLAYER_FIELDS, so adding a stat is one line here. history=True also records it every HISTORY_STEP_S
+game seconds for charts.
 
-Columns: see `GET /v1/matches/demo/schema?match_id=...` and NOTES.md. Most per-player stats live under
-m_PlayerDataGlobal__*. Column names are case sensitive.
+Columns: see `GET /v1/matches/demo/schema?match_id=...` and NOTES.md. Names are case sensitive.
 """
 
 from .config import STEAM64_BASE
-from .deadlock_api import u32, num
+from .deadlock_api import num, u32
 
 G = "m_PlayerDataGlobal__"  # prefix of most per-player stats
 
@@ -63,7 +61,7 @@ def _abilities(r):
         if iid:
             # upgrade bits: 1 = unlocked, 3/7/15 = 1/2/3 points spent
             bits = (u32(info) or 0) >> 16
-            out.append({"id": iid, "unlocked": bits > 0, "upgrades": max(0, bin(bits).count("1") - 1)})
+            out.append({"id": iid, "unlocked": bits > 0, "upgrades": max(0, bits.bit_count() - 1)})
     return out
 
 

@@ -1,0 +1,9 @@
+line-length = 110
+
+[lint]
+# Broad catches are deliberate here: the feed and broadcast loops must survive any upstream failure.
+ignore = ["BLE001"]
+
+[format]
+# The code is hand-wrapped (aligned comments, packed imports and dicts); keep `ruff format` off it.
+exclude = ["*.py"]
