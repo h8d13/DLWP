@@ -32,6 +32,18 @@ FROM CCitadelPlayerPawn"""
 # soul bag picked up after a death; both players are pawn handles (low 14 bits = pawn entity)
 BAGS_SQL = "SELECT tick, pickup_player, victim_player, killfeed_gold FROM SoulBagPickupEvent"
 
+# Structures for the minimap, all in one stream. It opens with a "create" row for each structure still
+# standing (within a tick of each other), then only sends changes: a quiet structure sends nothing, so
+# these rows are never thinned. CCitadel_Destroyable_Building (shrines) has no m_lifeState.
+STRUCT_TABLES = [("guardian", "CNPC_TrooperBoss"), ("walker", "CNPC_Boss_Tier2"), ("base", "CNPC_BarrackBoss"),
+                 ("shrine", "CCitadel_Destroyable_Building"), ("patron", "CNPC_Boss_Tier3")]
+STRUCT_SQL = "\nUNION ALL ".join(
+    f"""SELECT tick, entity_index, delta_type, '{kind}' AS kind, "m_iTeamNum" AS team, "m_iHealth" AS hp,
+ {'0' if kind == 'shrine' else '"m_lifeState"'} AS life,
+ "CBodyComponent__m_cellX" AS cx, "CBodyComponent__m_cellY" AS cy,
+ "CBodyComponent__m_vecX" AS vx, "CBodyComponent__m_vecY" AS vy
+FROM {table}""" for kind, table in STRUCT_TABLES)
+
 # (name, SQL, Room method that receives each row, min ticks between rows per entity)
 QUERIES = [
     ("players", players_sql(), "on_player_row", 32),    # at most one row per player every 0.5 s
@@ -39,6 +51,7 @@ QUERIES = [
     ("gameover", GAMEOVER_SQL, "on_gameover_row", 0),
     ("positions", POS_SQL, "on_pos_row", 64),           # one position per hero per second
     ("bags", BAGS_SQL, "on_bag_row", 0),
+    ("structures", STRUCT_SQL, "on_struct_row", 0),
 ]
 
 
@@ -99,6 +112,10 @@ class MatchFeed(threading.Thread):
         # Spectate (rate limited, cached server-side for 1h).
         data = http_json(f"/v1/matches/{self.match_id}/live/url", timeout=60)
         return data.get("broadcast_url")
+
+    def on_open(self, qname):
+        if qname == "structures":
+            self.room.on_struct_open()
 
     def on_end(self, qname):
         if qname == "players":

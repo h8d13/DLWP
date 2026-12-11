@@ -93,6 +93,7 @@ class LiveQuery(threading.Thread):
             try:
                 self.resp = urllib.request.urlopen(req, timeout=90)
                 backoff = 5
+                self.feed.on_open(self.qname)
                 ended = self._consume(self.resp)
             except urllib.error.HTTPError as e:
                 body = e.read().decode(errors="replace")[:300]

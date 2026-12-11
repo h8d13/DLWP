@@ -18,6 +18,7 @@ All live data comes from `GET /v1/matches/demo/live/query?broadcast_url=...&quer
 - Stacks: `m_PlayerDataGlobal__m_vecBonusCounterAbilities` + `..._m_vecBonusCounterValues` (items and abilities).
 - Time: `tick` is the demo tick; `m_nTickBase` is the server tick (demo tick + ~4433). Server time = `m_nTickBase / 64`, the base for `m_flUltimateCooldownEnd`, `m_flRespawnTime`, `m_flGameStartTime`.
 - Game clock = `(tick_base - m_nTotalPausedTicks) / 64 - m_flGameStartTime`.
+- Structures: `CNPC_TrooperBoss` (guardians), `CNPC_Boss_Tier2` (walkers), `CNPC_BarrackBoss` (base guardians, two per lane), `CCitadel_Destroyable_Building` (shrines, no `m_lifeState`), `CNPC_Boss_Tier3` (patron). `UNION ALL` streams live. A new stream sends one `create` row per entity that still exists, once (finished demos repeat them every 3840 ticks); after that a quiet structure sends nothing. Dying = `m_iHealth` 0 and `m_lifeState` 1. `ObjectiveMaskEvent` / `BossKilledEvent` only fire on a kill, so they cannot give the state when joining mid-match.
 - Teams: 2 = Amber, 3 = Sapphire. Winner: `GameOverEvent.winning_team` or proxy `m_iWinningTeam`.
 - Broadcast URL from your own client: with `-condebug`, Deadlock's `console.log` logs `Playing Broadcast (http://dist1-ord1.steamcontent.com/tv/<match_id>_<token>)` after `k_EMsgClientToGCSpectateLobby`. It also logs the client's spectator delay ("Compensating for delay of 8.8 seconds").
 - `/v1/matches/live/urls` is free; `/v1/matches/{id}/live/url` spectates (6/h per IP without key, cached 1 h).

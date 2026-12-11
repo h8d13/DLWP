@@ -93,6 +93,7 @@ class DirectRoom {
     this.players = {}; this.rules = {}; this.tick = 0; this.dirty = true;
     this.history = []; this.events = []; this.eventSeq = 0;
     this.pos = {}; this.pawnCtrl = {}; this.heat = {}; this.heatSamples = []; this.heatSeq = 0; this.heatPushed = 0;
+    this.structs = null; this.structList = null; this.structTick = null;
     this.winner = null;
   }
 
@@ -156,6 +157,30 @@ class DirectRoom {
     this.dirty = true;
   }
 
+  onStructOpen() { this.structList = {}; this.structTick = null; }
+
+  // a new stream first lists the structures still standing, which replaces what we knew; later rows are changes
+  on_struct_row(r) {
+    const ent = r.entity_index, tick = num(r.tick);
+    const up = ['create', 'update'].includes(r.delta_type) && num(r.hp) > 0 && num(r.life) === 0;
+    let entry = null;
+    if (up) {
+      if (typeof r.cx !== 'number' || typeof r.cy !== 'number' || !C.TEAMS.includes(r.team)) return;
+      entry = [r.team, r.kind, Math.round((r.cx - C.CELL_CENTER) * C.CELL_UNITS + num(r.vx)),
+               Math.round((r.cy - C.CELL_CENTER) * C.CELL_UNITS + num(r.vy))];
+    }
+    const opening = this.structList != null, known = opening ? this.structList : this.structs;
+    if (!known) return;
+    const changed = String(known[ent] || '') !== String(entry || '');
+    if (entry) known[ent] = entry; else delete known[ent];
+    if (opening) {
+      if (this.structTick == null) this.structTick = tick;
+      if (tick >= this.structTick + C.TICK_RATE) {  // a second in: the opening list is complete
+        this.structs = this.structList; this.structList = null; this.dirty = true;
+      }
+    } else if (changed) this.dirty = true;
+  }
+
   on_gameover_row(r) { if (C.TEAMS.includes(r.winning_team)) this.declareWinner(r.winning_team); }
 
   onBroadcastEnd() {
@@ -208,7 +233,7 @@ class DirectRoom {
       history: full ? this.history : this.history.slice(-2), history_full: full,
       history_fields: SPEC.history_keys, history_step: C.HISTORY_STEP_S,
       events: full ? this.events : this.events.slice(-30),
-      pos: this.pos, heat_grid: C.HEAT_GRID, map_radius: C.MAP_RADIUS,
+      pos: this.pos, structures: this.structs && Object.values(this.structs), heat_grid: C.HEAT_GRID, map_radius: C.MAP_RADIUS,
     };
     if (full) { snap.heat = this.heat; snap.heat_seq = this.heatSeq; }
     else { snap.heat_add = this.heatSamples.filter(s => s[0] > this.heatPushed); this.heatPushed = this.heatSeq; }
@@ -282,6 +307,7 @@ async function runQuery(room, feed, q) {
         if (res.status === 429) backoff = Math.max(backoff, 30);
       } else {
         backoff = 5;
+        if (q.name === 'structures') room.onStructOpen();
         if (await consume(res, room, q, lastTick)) { if (q.name === 'players') room.onBroadcastEnd(); return; }
       }
     } catch (e) {

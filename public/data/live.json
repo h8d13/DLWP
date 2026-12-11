@@ -29,6 +29,12 @@
    "sql": "SELECT tick, pickup_player, victim_player, killfeed_gold FROM SoulBagPickupEvent",
    "handler": "on_bag_row",
    "min_ticks": 0
+  },
+  {
+   "name": "structures",
+   "sql": "SELECT tick, entity_index, delta_type, 'guardian' AS kind, \"m_iTeamNum\" AS team, \"m_iHealth\" AS hp,\n \"m_lifeState\" AS life,\n \"CBodyComponent__m_cellX\" AS cx, \"CBodyComponent__m_cellY\" AS cy,\n \"CBodyComponent__m_vecX\" AS vx, \"CBodyComponent__m_vecY\" AS vy\nFROM CNPC_TrooperBoss\nUNION ALL SELECT tick, entity_index, delta_type, 'walker' AS kind, \"m_iTeamNum\" AS team, \"m_iHealth\" AS hp,\n \"m_lifeState\" AS life,\n \"CBodyComponent__m_cellX\" AS cx, \"CBodyComponent__m_cellY\" AS cy,\n \"CBodyComponent__m_vecX\" AS vx, \"CBodyComponent__m_vecY\" AS vy\nFROM CNPC_Boss_Tier2\nUNION ALL SELECT tick, entity_index, delta_type, 'base' AS kind, \"m_iTeamNum\" AS team, \"m_iHealth\" AS hp,\n \"m_lifeState\" AS life,\n \"CBodyComponent__m_cellX\" AS cx, \"CBodyComponent__m_cellY\" AS cy,\n \"CBodyComponent__m_vecX\" AS vx, \"CBodyComponent__m_vecY\" AS vy\nFROM CNPC_BarrackBoss\nUNION ALL SELECT tick, entity_index, delta_type, 'shrine' AS kind, \"m_iTeamNum\" AS team, \"m_iHealth\" AS hp,\n 0 AS life,\n \"CBodyComponent__m_cellX\" AS cx, \"CBodyComponent__m_cellY\" AS cy,\n \"CBodyComponent__m_vecX\" AS vx, \"CBodyComponent__m_vecY\" AS vy\nFROM CCitadel_Destroyable_Building\nUNION ALL SELECT tick, entity_index, delta_type, 'patron' AS kind, \"m_iTeamNum\" AS team, \"m_iHealth\" AS hp,\n \"m_lifeState\" AS life,\n \"CBodyComponent__m_cellX\" AS cx, \"CBodyComponent__m_cellY\" AS cy,\n \"CBodyComponent__m_vecX\" AS vx, \"CBodyComponent__m_vecY\" AS vy\nFROM CNPC_Boss_Tier3",
+   "handler": "on_struct_row",
+   "min_ticks": 0
   }
  ],
  "fields": [

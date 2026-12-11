@@ -97,15 +97,25 @@ function drawHeat(ctx, W, H, G) {
   ctx.restore();
 }
 
-// the map asset gives each marker's top-left corner; the structure sits at its centre (cores 30% x 8%, rest 10% x 10%)
+// Structures still standing come live (S.match.structures: [team, kind, x, y] in world units), so a destroyed
+// one disappears. The map asset's markers are used for the cores, and for everything until that list arrives:
+// it gives each marker's top-left corner; the structure sits at its centre (cores 30% x 8%, rest 10% x 10%).
+const DOT = {patron: 7, walker: 5, guardian: 5, base: 4, shrine: 4};  // half side, in canvas px
 function drawObjectives(ctx, W, H) {
+  const live = S.match.structures, R = S.match.map_radius || (S.assets.map && S.assets.map.radius) || 10752;
+  const dot = (x, y, r, color) => {
+    ctx.fillStyle = color; ctx.strokeStyle = '#021a1e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.rect(x - r, y - r, 2 * r, 2 * r); ctx.fill(); ctx.stroke();
+  };
   const objs = (S.assets.map && S.assets.map.objectives) || {};
   for (const [name, o] of Object.entries(objs)) {
-    const [mw, mh] = name.endsWith('_core') ? [.3, .08] : [.1, .1];
-    const x = (o.left_relative + mw / 2) * W, y = (o.top_relative + mh / 2) * H;
-    const r = /core|titan/.test(name) ? 7 : 5;
-    ctx.fillStyle = name.startsWith('team0') ? cssVar('--amber') : cssVar('--sapphire');
-    ctx.strokeStyle = '#021a1e'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.rect(x - r, y - r, 2 * r, 2 * r); ctx.fill(); ctx.stroke();
+    const core = name.endsWith('_core');
+    if (live && !core) continue;
+    const [mw, mh] = core ? [.3, .08] : [.1, .1];
+    dot((o.left_relative + mw / 2) * W, (o.top_relative + mh / 2) * H, /core|titan/.test(name) ? 7 : 5,
+        name.startsWith('team0') ? cssVar('--amber') : cssVar('--sapphire'));
+  }
+  for (const [team, kind, x, y] of live || []) {
+    dot((x / (2 * R) + .5) * W, (.5 - y / (2 * R)) * H, DOT[kind] || 4, teamColor(team));
   }
 }

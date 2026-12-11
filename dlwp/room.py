@@ -46,6 +46,9 @@ class Room:
         self.heat_samples = []     # [[seq, controller, cell]] recent samples, for incremental pushes
         self.heat_seq = 0
         self.heat_pushed = 0
+        self.structs = None        # structure entity -> [team, kind, x, y] while it stands; None = not known yet
+        self.struct_list = None    # the list a new structures stream opens with, while it is still arriving
+        self.struct_tick = None
         self.winner = None
 
     # ---- feed lifecycle
@@ -157,6 +160,44 @@ class Room:
                            own=bool(v and v["team"] == p["team"]))
             self.dirty = True
 
+    def on_struct_open(self):
+        with self.lock:
+            self.struct_list, self.struct_tick = {}, None
+
+    def on_struct_row(self, r):
+        """Guardians, walkers, base guardians, shrines and patrons (see feed.STRUCT_SQL). A new stream
+        first lists the ones still standing, which replaces what we knew; later rows are changes."""
+        ent, tick = r.get("entity_index"), num(r.get("tick"))
+        up = r.get("delta_type") in ("create", "update") and num(r.get("hp")) > 0 and num(r.get("life")) == 0
+        entry = None
+        if up:
+            try:
+                x = (num(r.get("cx"), None) - CELL_CENTER) * CELL_UNITS + num(r.get("vx"))
+                y = (num(r.get("cy"), None) - CELL_CENTER) * CELL_UNITS + num(r.get("vy"))
+            except TypeError:
+                return
+            if r.get("team") not in TEAMS:
+                return
+            entry = [r["team"], r.get("kind"), round(x), round(y)]
+        with self.lock:
+            opening = self.struct_list is not None
+            known = self.struct_list if opening else self.structs
+            if known is None:
+                return
+            changed = known.get(ent) != entry
+            if entry:
+                known[ent] = entry
+            else:
+                known.pop(ent, None)
+            if opening:
+                if self.struct_tick is None:
+                    self.struct_tick = tick
+                if tick >= self.struct_tick + TICK_RATE:  # a second in: the opening list is complete
+                    self.structs, self.struct_list = self.struct_list, None
+                    self.dirty = True
+            elif changed:
+                self.dirty = True
+
     def on_gameover_row(self, r):
         if r.get("winning_team") in TEAMS:
             self.declare_winner(r["winning_team"])
@@ -251,6 +292,7 @@ class Room:
                 "history_step": HISTORY_STEP_S,
                 "events": self.events if full else self.events[-30:],
                 "pos": self.pos,
+                "structures": None if self.structs is None else list(self.structs.values()),
                 "heat_grid": HEAT_GRID,
                 "map_radius": MAP_RADIUS,
             }
