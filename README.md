@@ -26,6 +26,9 @@ But this is quite limited in terms of how interactive it is for the end-consumer
 
 This projects aims to "democratize" what stats people want to see during a game.
 
+> DLNS operators could then simply serve this per scheduled match using matchID.
+> Perhaps `!stats` :)
+
 ## Running it
 
 Needs Python 3.14+ (standard library only).
