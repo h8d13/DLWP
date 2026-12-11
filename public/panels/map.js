@@ -79,7 +79,7 @@ function drawHeat(ctx, W, H, G) {
   }
   if (!max) return;
   const hp = focus && playerBy(focus);
-  const color = hp ? teamColor(hp.team) : heatTeam === 'both' ? cssVar('--gold') : teamColor(Number(heatTeam));
+  const color = hp ? teamColor(hp.team) : heatTeam === 'both' ? cssVar('--ink') : teamColor(Number(heatTeam));
   const off = document.createElement('canvas');
   off.width = W; off.height = H;
   const o = off.getContext('2d');
