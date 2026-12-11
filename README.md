@@ -16,7 +16,7 @@ Uses the unofficial [API](https://api.deadlock-api.com/docs). Some assets from [
 
 What are the numbers, mason? LOOK AT THIS GRAAAAPH!
 
-![meme](https://www.reddit.com/r/TheMatpatEffect/comments/1qq6dnt/look_at_this_photograph_of_a_photograph/)
+<img width="1250" height="830" alt="meme" src="https://github.com/user-attachments/assets/8d03f4c1-a076-4b21-8664-33bfa870164d" />
 
 ## Why ?
 
