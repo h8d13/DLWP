@@ -64,7 +64,8 @@ class LiveQuery(threading.Thread):
         super().__init__(daemon=True, name=f"live-{feed.match_id}-{name}")
         self.feed, self.qname, self.sql, self.on_row = feed, name, sql, on_row
         self.min_ticks = min_ticks
-        self.marks = marks  # {query name: last demo tick handled}: rows up to it were handled already
+        self.marks = marks  # {query name: last demo tick handled}, shared with the Room and saved with it
+        self.skip_until = -1  # the mark when this stream (re)connected: rows up to it are its replayed backlog
         self.last_tick = {}  # entity_index -> last tick passed on
         self.resp = None
 
@@ -90,9 +91,10 @@ class LiveQuery(threading.Thread):
         if not m:
             return True
         tick = int(m.group(1))
-        if tick <= self.marks[self.qname]:
+        if tick <= self.skip_until:
             return False
-        self.marks[self.qname] = tick
+        if tick > self.marks[self.qname]:
+            self.marks[self.qname] = tick
         return True
 
     def run(self):
@@ -108,6 +110,8 @@ class LiveQuery(threading.Thread):
             try:
                 self.resp = urllib.request.urlopen(req, timeout=90)
                 backoff = 5
+                if self.marks is not None:
+                    self.skip_until = self.marks[self.qname]
                 self.feed.on_open(self.qname)
                 ended = self._consume(self.resp)
             except urllib.error.HTTPError as e:
@@ -125,8 +129,9 @@ class LiveQuery(threading.Thread):
                 except Exception:
                     pass
             if ended:
-                self.feed.on_end(self.qname)
-                return
+                if self.feed.on_end(self.qname):
+                    return
+                backoff = 30
             self.feed.stopped.wait(backoff)
             backoff = min(backoff * 2, 60)
 

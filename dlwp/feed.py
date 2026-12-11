@@ -137,8 +137,14 @@ class MatchFeed(threading.Thread):
             self.room.on_struct_open()
 
     def on_end(self, qname):
+        """True when the stream is done. An end before any player row means the relay gave up waiting for a
+        broadcast that has not started yet (e.g. still in the draft): not the end of the match."""
+        if not self.room.tick:
+            self.set_status("waiting", "The broadcast has not started yet. Retrying in 30s")
+            return False
         if qname == "players":
             self.room.on_broadcast_end()
+        return True
 
     def stop(self):
         self.stopped.set()
