@@ -241,6 +241,28 @@ class DirectRoom {
   }
 }
 
+// ------------------------------------------------------------------ surviving a reload
+// Everything a room has accumulated lives in this page, so a reload used to start from nothing. It is kept
+// in sessionStorage (this tab only, gone when the tab closes) and picked up again if it is recent. Positions
+// and structures are not kept: the new streams send them again within seconds.
+const KEEP = ['players', 'rules', 'tick', 'history', 'events', 'eventSeq', 'heat', 'heatSeq', 'winner'];
+const KEEP_MS = 60 * 60 * 1000;  // an hour: about as long as a long game
+const roomKey = id => `dlwp.room.${id}`;
+function saveRoom(room) {
+  if (!Object.keys(room.players).length) return;
+  try {
+    sessionStorage.setItem(roomKey(room.matchId), JSON.stringify({at: Date.now(), ...Object.fromEntries(KEEP.map(k => [k, room[k]]))}));
+  } catch { /* storage full or unavailable: the next reload starts fresh */ }
+}
+function restoreRoom(room) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(roomKey(room.matchId)));
+    if (!saved || Date.now() - saved.at > KEEP_MS) return;
+    for (const k of KEEP) if (saved[k] != null) room[k] = saved[k];
+    room.heatPushed = room.heatSeq;
+  } catch { /* ignore */ }
+}
+
 // ------------------------------------------------------------------ talking to deadlock-api
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 let apiKey = '';
@@ -378,6 +400,10 @@ export async function startDirect(matchId, {onSnapshot, key = '', broadcastUrl =
   SPEC = await (await fetch(specUrl)).json();
   C = SPEC.constants;
   const room = new DirectRoom(matchId);
+  restoreRoom(room);
+  const save = () => saveRoom(room);
+  addEventListener('pagehide', save);
+  const saving = setInterval(save, 15000);  // also now and then, in case the tab is killed
   const feed = {stopped: false, abort: new AbortController(), broadcastUrl: broadcastUrl || cachedBroadcast(matchId)};
   let sentFull = false;
   const push = setInterval(() => {
@@ -413,5 +439,8 @@ export async function startDirect(matchId, {onSnapshot, key = '', broadcastUrl =
     for (const q of SPEC.queries) runQuery(room, feed, q);
   })();
 
-  return () => { feed.stopped = true; feed.abort.abort(); clearInterval(push); };
+  return () => {
+    feed.stopped = true; feed.abort.abort(); clearInterval(push); clearInterval(saving);
+    removeEventListener('pagehide', save);
+  };
 }

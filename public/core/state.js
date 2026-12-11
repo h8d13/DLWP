@@ -108,8 +108,11 @@ export function applyMatch(m) {
   syncClock(m, prev, prevReceivedAt);
   S.receivedAt = Date.now();
   if (S.startT == null && m.game_time != null && m.game_time >= 0) {
-    const step = m.history_step || 10;
-    S.startT = Math.floor(m.game_time / step) * step;
+    const step = m.history_step || 10, key = `dlwp.start.${m.match_id}`;
+    let kept = null;  // kept per tab, so a reload does not move the start of the charts
+    try { kept = JSON.parse(sessionStorage.getItem(key)); } catch { /* ignore */ }
+    S.startT = typeof kept === 'number' ? kept : Math.floor(m.game_time / step) * step;
+    try { sessionStorage.setItem(key, JSON.stringify(S.startT)); } catch { /* ignore */ }
   }
   const history = (m.history || []).map(row => nameHistory(row, m.history_fields || []));
   if (m.history_full) S.history = history;
