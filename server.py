@@ -8,11 +8,13 @@ runs one live SQL stream per match (shared by everyone watching it) and serves t
   * GET /api/rooms                       matches being followed now
   * GET /api/rooms/<match_id>/events     SSE feed of the match state
   * POST /api/rooms/<match_id>/broadcast register a broadcast URL (needs DLWP_ADMIN_TOKEN)
+  * POST /api/rooms/<match_id>/delay     hold a match's stats back N seconds (needs DLWP_ADMIN_TOKEN)
 Match state is saved to data/matches/<match_id>.json and picked up again after a restart.
 
-Run:  python3 server.py  [--host 0.0.0.0] [--port 8000] [--broadcast MATCH_ID=URL ...]
+Run:  python3 server.py  [--host 0.0.0.0] [--port 8000] [--delay SECONDS] [--broadcast MATCH_ID=URL ...]
 Env:  DEADLOCK_API_KEY (optional, sent as X-API-KEY for higher spectate limits)
-      DLWP_ADMIN_TOKEN (optional, enables POST /api/rooms/<match_id>/broadcast)
+      DLWP_ADMIN_TOKEN (optional, enables the POST routes above)
+      DLWP_DELAY (optional, same as --delay)
 """
 
 import argparse
@@ -22,6 +24,7 @@ import sys
 import threading
 from http.server import ThreadingHTTPServer
 
+from dlwp import config
 from dlwp.http import Handler
 from dlwp.room import get_room, pusher, resume_pinned, save_all
 
@@ -35,7 +38,13 @@ def main():
                          "deadlock-api to spectate it (saves a spectate request, 6/h without a key; the live "
                          "query's own limits still apply; a Deadlock client spectating with -condebug logs it "
                          "as 'Playing Broadcast')")
+    ap.add_argument("--delay", type=float, default=config.DELAY_S, metavar="SECONDS",
+                    help="hold every match's stats back this long, to line up with a delayed stream "
+                         "(default 0; per match: POST /api/rooms/<match_id>/delay)")
     args = ap.parse_args()
+    if not 0 <= args.delay <= config.MAX_DELAY_S:
+        ap.error(f"--delay must be 0 to {config.MAX_DELAY_S} seconds")
+    config.DELAY_S = args.delay
     known = []
     for item in args.broadcast:
         mid, _, url = item.partition("=")

@@ -1,7 +1,10 @@
 """MatchFeed: finds a match's broadcast URL, then runs one LiveQuery per entry in QUERIES."""
 
+import collections
 import json
 import threading
+import time
+import traceback
 import urllib.error
 
 from .deadlock_api import LiveQuery, http_json
@@ -58,12 +61,16 @@ QUERIES = [
 ]
 
 # A new structures stream opens with the list still standing, which replaces what we knew: never skip it.
-# Every other stream skips the rows it replays up to the last tick handled (Room.marks).
+# Every other stream skips the rows it replays: up to the last tick received after a reconnect, up to the
+# last tick handled (Room.marks, saved) after a restart.
 REPLAYED_IN_FULL = {"structures"}
 
 
 class MatchFeed(threading.Thread):
-    """Resolves the broadcast URL, runs the live queries, hands rows to the Room."""
+    """Resolves the broadcast URL, runs the live queries, hands rows to the Room.
+
+    Every row goes through one queue and reaches the Room once it is Room.delay_s() old, so an operator can hold
+    the stats back to match a delayed stream. Ends and stream openings go through the queue too, in order."""
 
     def __init__(self, room):
         super().__init__(daemon=True, name=f"feed-{room.match_id}")
@@ -72,6 +79,9 @@ class MatchFeed(threading.Thread):
         self.stopped = threading.Event()
         self.broadcast_url = None
         self.queries = []
+        self.seen = {}                       # query name -> last demo tick received (see LiveQuery.fresh)
+        self.pending = collections.deque()   # (received at, query name, tick, handler, row)
+        self.cond = threading.Condition()
 
     def set_status(self, phase, message=""):
         self.room.set_status(phase, message)
@@ -100,15 +110,44 @@ class MatchFeed(threading.Thread):
         if self.stopped.is_set():
             return
         self.set_status("connecting", "Connecting to the live broadcast...")
-        marks = self.room.marks
         with self.room.lock:
             for name, *_ in QUERIES:
-                marks.setdefault(name, -1)
+                self.room.marks.setdefault(name, -1)
+            self.seen = dict(self.room.marks)
+        threading.Thread(target=self.release, daemon=True, name=f"release-{self.match_id}").start()
         self.queries = [LiveQuery(self, name, sql, getattr(self.room, handler), min_ticks=min_ticks,
-                                  marks=None if name in REPLAYED_IN_FULL else marks)
+                                  seen=None if name in REPLAYED_IN_FULL else self.seen)
                         for name, sql, handler, min_ticks in QUERIES]
         for q in self.queries:
             q.start()
+
+    def deliver(self, qname, tick, handler, row=None):
+        with self.cond:
+            self.pending.append((time.monotonic(), qname, tick, handler, row))
+            self.cond.notify()
+
+    def release(self):
+        """Hands queued rows to the Room in arrival order, each once it is as old as the delay."""
+        marks = self.room.marks
+        while not self.stopped.is_set():
+            with self.cond:
+                if not self.pending:
+                    self.cond.wait(0.5)
+                    continue
+                at, qname, tick, handler, row = self.pending[0]
+                wait = at + self.room.delay_s() - time.monotonic()
+                if wait > 0:
+                    self.cond.wait(min(wait, 0.5))  # re-read the delay: an operator may change it meanwhile
+                    continue
+                self.pending.popleft()
+            try:
+                handler(row) if row is not None else handler()
+            except Exception:
+                traceback.print_exc()
+            if tick >= 0 and qname not in REPLAYED_IN_FULL:
+                with self.room.lock:
+                    if tick > marks[qname]:
+                        marks[qname] = tick
 
     def resolve_broadcast(self):
         # Registered (--broadcast or POST /api/rooms/<id>/broadcast), or found before this restart.
@@ -134,19 +173,21 @@ class MatchFeed(threading.Thread):
 
     def on_open(self, qname):
         if qname == "structures":
-            self.room.on_struct_open()
+            self.deliver(qname, -1, self.room.on_struct_open)
 
     def on_end(self, qname):
         """True when the stream is done. An end before any player row means the relay gave up waiting for a
         broadcast that has not started yet (e.g. still in the draft): not the end of the match."""
-        if not self.room.tick:
+        if self.seen.get("players", -1) < 0:
             self.set_status("waiting", "The broadcast has not started yet. Retrying in 30s")
             return False
         if qname == "players":
-            self.room.on_broadcast_end()
+            self.deliver(qname, -1, self.room.on_broadcast_end)
         return True
 
     def stop(self):
         self.stopped.set()
+        with self.cond:
+            self.cond.notify_all()
         for q in self.queries:
             q.close()

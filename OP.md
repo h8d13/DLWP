@@ -27,6 +27,20 @@ curl -X POST http://127.0.0.1:8000/api/rooms/<match_id>/broadcast \
   -d '{"url": "http://dist1-ord1.steamcontent.com/tv/<match_id>_<token>"}'
 ```
 
+## Delay
+
+To line the stats up with a delayed stream, hold them back by some seconds: every match with `--delay 120`
+(or `DLWP_DELAY=120`), or one match, while it runs:
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/rooms/<match_id>/delay \
+  -H "Authorization: Bearer $DLWP_ADMIN_TOKEN" -d '{"delay": 120}'
+```
+
+`"delay"` can also go in the broadcast registration body. The delay is applied on the server, so viewers
+cannot see past it, and changing it takes effect at once (shorter: the held rows catch up; longer: the stats
+pause until they are that far behind). The page shows it next to the status.
+
 ## Saved state
 
 Each match's state is saved to `data/matches/<match_id>.json` every 10 s and when it ends. After a restart,

@@ -121,6 +121,7 @@ main.page { padding: 16px 20px 40px; max-width: 1800px; margin: 0 auto; }
 .playing-card .lineup { display: flex; gap: 3px; border-left: 3px solid var(--team); padding-left: 6px; min-height: 26px; }
 .playing-card .lineup img { width: 26px; height: 26px; }
 .match-form { display: flex; gap: 6px; }
+.delay-tag { font-size: 11px; letter-spacing: .08em; }
 .match-form input { width: 120px; }
 
 .status-bar { font-size: 12px; color: var(--muted); min-height: 18px; }

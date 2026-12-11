@@ -11,7 +11,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
 from .assets import get_assets
-from .config import ADMIN_TOKEN, PUBLIC
+from .config import ADMIN_TOKEN, MAX_DELAY_S, PUBLIC
 from .room import get_room, playing
 
 
@@ -65,8 +65,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.static(path.lstrip("/"))
 
     def do_POST(self):
-        """POST /api/rooms/<match_id>/broadcast  {"url": "http://dist1-ord1.steamcontent.com/tv/<id>_<token>"}
-        with "Authorization: Bearer $DLWP_ADMIN_TOKEN". The server follows the match until it ends."""
+        """With "Authorization: Bearer $DLWP_ADMIN_TOKEN":
+          POST /api/rooms/<match_id>/broadcast  {"url": "http://.../tv/<id>_<token>", "delay": 120}
+            follow the match until it ends; "delay" (seconds, optional) holds the stats back
+          POST /api/rooms/<match_id>/delay      {"delay": 120}"""
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
@@ -75,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.send_json(413, {"error": "Body too large"})
         body = self.rfile.read(length)  # read before any answer, or keep-alive takes it for the next request
-        m = re.fullmatch(r"/api/rooms/(\d{1,12})/broadcast", urllib.parse.urlparse(self.path).path)
+        m = re.fullmatch(r"/api/rooms/(\d{1,12})/(broadcast|delay)", urllib.parse.urlparse(self.path).path)
         if not m:
             return self.send_json(404, {"error": "Not found"})
         if not ADMIN_TOKEN:
@@ -84,14 +86,28 @@ class Handler(BaseHTTPRequestHandler):
         if not hmac.compare_digest(auth.encode(), f"Bearer {ADMIN_TOKEN}".encode()):
             return self.send_json(401, {"error": "Bad token"})
         try:
-            url = json.loads(body or b"{}").get("url", "")
-        except (ValueError, AttributeError):
-            url = ""
-        if not (isinstance(url, str) and re.fullmatch(r"https?://\S{1,500}", url.strip())):
-            return self.send_json(400, {"error": 'Expected {"url": "http://.../tv/<match_id>_<token>"}'})
-        room = get_room(int(m.group(1)))
-        room.register(url.strip())
-        return self.send_json(200, {"match_id": room.match_id, "status": room.status, "pinned": room.pinned})
+            data = json.loads(body or b"{}")
+            if not isinstance(data, dict):
+                raise ValueError
+        except ValueError:
+            return self.send_json(400, {"error": "Expected a JSON object"})
+        delay = data.get("delay")
+        if delay is not None and not (isinstance(delay, (int, float)) and not isinstance(delay, bool)
+                                      and 0 <= delay <= MAX_DELAY_S):
+            return self.send_json(400, {"error": f'"delay" is seconds, 0 to {MAX_DELAY_S}'})
+        if m.group(2) == "delay":
+            if delay is None:
+                return self.send_json(400, {"error": 'Expected {"delay": <seconds>}'})
+            room = get_room(int(m.group(1)))
+            room.set_delay(delay)
+        else:
+            url = data.get("url")
+            if not (isinstance(url, str) and re.fullmatch(r"https?://\S{1,500}", url.strip())):
+                return self.send_json(400, {"error": 'Expected {"url": "http://.../tv/<match_id>_<token>"}'})
+            room = get_room(int(m.group(1)))
+            room.register(url.strip(), delay)
+        return self.send_json(200, {"match_id": room.match_id, "status": room.status, "pinned": room.pinned,
+                                    "delay": room.delay_s()})
 
     def events(self, match_id):
         room = get_room(match_id)

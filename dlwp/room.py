@@ -7,7 +7,7 @@ import threading
 import time
 import traceback
 
-from . import events
+from . import config, events
 from .config import (
     CELL_CENTER,
     CELL_UNITS,
@@ -30,7 +30,8 @@ from .fields import HISTORY_KEYS, history_values, parse_player
 # Saved to data/matches/<match_id>.json, so a restart resumes the match instead of losing what only the
 # live streams gave (damage taken, heatmap, events). Keys that JSON turns into strings are listed with int.
 SAVED = ("status", "players", "rules", "tick", "history", "events", "event_seq", "pos", "pawn_ctrl",
-         "heat", "heat_seq", "structs", "taken", "winner", "marks", "broadcast_url", "pinned")
+         "heat", "heat_seq", "structs", "taken", "winner", "marks", "broadcast_url", "pinned",
+         "delay")
 INT_KEYS = ("pawn_ctrl", "structs")
 
 
@@ -46,8 +47,9 @@ class Room:
         self.saved_at = 0
         self.broadcast_url = None  # from --broadcast, POST /api/rooms/<id>/broadcast or deadlock-api
         self.pinned = False        # registered by an operator: followed with or without viewers until it ends
-        self.marks = {}            # query name -> last demo tick handled, so a reconnect or restart skips
-        #                            the backlog it replays (else damage, heat and events count twice)
+        self.marks = {}            # query name -> last demo tick handled, so a restart skips the backlog
+        #                            the streams replay (else damage, heat and events count twice)
+        self.delay = None          # seconds the stats are held back; None = the server's --delay
         # match state
         self.status = {"phase": "idle", "message": ""}
         self.players = {}
@@ -140,11 +142,21 @@ class Room:
             if self.clients or self.pinned:
                 self.ensure_feed()
 
-    def register(self, url):
+    def delay_s(self):
+        return config.DELAY_S if self.delay is None else self.delay
+
+    def set_delay(self, seconds):
+        with self.lock:
+            self.delay = seconds
+            self.dirty = True
+
+    def register(self, url, delay=None):
         """An operator gave this match's broadcast: follow it until it ends, viewers or not."""
         with self.lock:
             changed = url != self.broadcast_url
             self.broadcast_url, self.pinned = url, True
+            if delay is not None:
+                self.delay = delay
             self.dirty = True
         if changed:
             self.restart_feed()
@@ -381,6 +393,7 @@ class Room:
                 "game_time": self.game_time(),
                 "paused": self.rules.get("paused", False),
                 "winner": self.winner,
+                "delay": self.delay_s(),
                 "players": sorted(self.players.values(), key=lambda p: (p["team"], p["slot"] or 0)),
                 "history": self.history if full else self.history[-2:],
                 "history_full": full,
@@ -454,7 +467,7 @@ def playing():
             if room.feed is None or room.status["phase"] == "ended":
                 continue
             out.append({"match_id": room.match_id, "phase": room.status["phase"], "game_time": room.game_time(),
-                        "viewers": len(room.clients), "pinned": room.pinned,
+                        "viewers": len(room.clients), "pinned": room.pinned, "delay": room.delay_s(),
                         "heroes": {t: [p["hero_id"] for p in room.players.values() if p["team"] == t]
                                    for t in TEAMS}})
     return sorted(out, key=lambda r: (not r["pinned"], -r["viewers"], r["match_id"]))

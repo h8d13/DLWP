@@ -60,12 +60,12 @@ class LiveQuery(threading.Thread):
     HEAD_RE = re.compile(r'^\{"tick":(\d+),"entity_index":(\d+)')
     TICK_RE = re.compile(r'^\{"tick":(\d+)')
 
-    def __init__(self, feed, name, sql, on_row, min_ticks=0, marks=None):
+    def __init__(self, feed, name, sql, on_row, min_ticks=0, seen=None):
         super().__init__(daemon=True, name=f"live-{feed.match_id}-{name}")
         self.feed, self.qname, self.sql, self.on_row = feed, name, sql, on_row
         self.min_ticks = min_ticks
-        self.marks = marks  # {query name: last demo tick handled}, shared with the Room and saved with it
-        self.skip_until = -1  # the mark when this stream (re)connected: rows up to it are its replayed backlog
+        self.seen = seen  # {query name: last demo tick received}; None = never skip this stream's replays
+        self.skip_until = -1  # what was seen when this stream (re)connected: rows up to it are its replayed backlog
         self.last_tick = {}  # entity_index -> last tick passed on
         self.resp = None
 
@@ -84,18 +84,16 @@ class LiveQuery(threading.Thread):
         return True
 
     def fresh(self, payload):
-        """False for a row a reconnect or restart replays: its tick was handled before."""
-        if self.marks is None:
-            return True
+        """The row's tick (-1 without one), or None for a row a reconnect or restart replays."""
         m = self.TICK_RE.match(payload)
-        if not m:
-            return True
-        tick = int(m.group(1))
+        tick = int(m.group(1)) if m else -1
+        if self.seen is None or tick < 0:
+            return tick
         if tick <= self.skip_until:
-            return False
-        if tick > self.marks[self.qname]:
-            self.marks[self.qname] = tick
-        return True
+            return None
+        if tick > self.seen[self.qname]:
+            self.seen[self.qname] = tick
+        return tick
 
     def run(self):
         backoff = 5
@@ -110,8 +108,8 @@ class LiveQuery(threading.Thread):
             try:
                 self.resp = urllib.request.urlopen(req, timeout=90)
                 backoff = 5
-                if self.marks is not None:
-                    self.skip_until = self.marks[self.qname]
+                if self.seen is not None:
+                    self.skip_until = self.seen[self.qname]
                 self.feed.on_open(self.qname)
                 ended = self._consume(self.resp)
             except urllib.error.HTTPError as e:
@@ -145,11 +143,12 @@ class LiveQuery(threading.Thread):
                 if data:
                     payload = "\n".join(data)
                     if event == "message":
-                        if not self.fresh(payload) or not self.wanted(payload):
+                        tick = self.fresh(payload)
+                        if tick is None or not self.wanted(payload):
                             event, data = "message", []
                             continue
                         try:
-                            self.on_row(json.loads(payload))
+                            self.feed.deliver(self.qname, tick, self.on_row, json.loads(payload))
                         except Exception:
                             traceback.print_exc()
                     elif event == "status":

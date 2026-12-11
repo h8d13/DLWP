@@ -36,6 +36,9 @@ function renderStatus() {
   $('#statusPill').className = 'pill ' + st.phase;
   $('#statusText').textContent = m && m.winner ? `${TEAM_NAME[m.winner]} won` : PHASE_LABEL[st.phase] || st.phase;
   $('#statusMsg').textContent = st.phase === 'live' ? '' : st.message || '';
+  const delay = (m && m.delay) || 0;
+  $('#delayTag').classList.toggle('hidden', !delay);
+  $('#delayTag').textContent = delay ? `Delayed ${fmtClock(delay)}` : '';
 }
 
 function onMatch(m) {
