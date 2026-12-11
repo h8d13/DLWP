@@ -5,7 +5,6 @@ import {listen, players, teamSum} from '../core/state.js';
 
 const TILES = [
   () => versusTile('Souls', 'net_worth'),
-  () => versusTile('Kills', 'kills', fmtInt),
   () => versusTile('Hero damage', 'hero_damage'),
   () => versusTile('Objective damage', 'obj_damage'),
   () => versusTile('Healing', 'hero_healing'),
