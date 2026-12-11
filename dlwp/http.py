@@ -88,8 +88,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             data = json.loads(body or b"{}")
             if not isinstance(data, dict):
-                raise ValueError
-        except ValueError:
+                raise TypeError
+        except (ValueError, TypeError):
             return self.send_json(400, {"error": "Expected a JSON object"})
         delay = data.get("delay")
         if delay is not None and not (isinstance(delay, (int, float)) and not isinstance(delay, bool)

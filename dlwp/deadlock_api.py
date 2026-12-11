@@ -1,5 +1,6 @@
 """Talking to deadlock-api.com: JSON requests, value decoding, and live SQL streams (LiveQuery)."""
 
+import contextlib
 import json
 import re
 import threading
@@ -91,8 +92,7 @@ class LiveQuery(threading.Thread):
             return tick
         if tick <= self.skip_until:
             return None
-        if tick > self.seen[self.qname]:
-            self.seen[self.qname] = tick
+        self.seen[self.qname] = max(self.seen[self.qname], tick)
         return tick
 
     def run(self):
@@ -122,10 +122,8 @@ class LiveQuery(threading.Thread):
                     return
                 self.feed.set_status("reconnecting", f"{self.qname}: {e}")
             finally:
-                try:
+                with contextlib.suppress(Exception):
                     self.resp and self.resp.close()
-                except Exception:
-                    pass
             if ended:
                 if self.feed.on_end(self.qname):
                     return
@@ -167,7 +165,5 @@ class LiveQuery(threading.Thread):
         return False
 
     def close(self):
-        try:
+        with contextlib.suppress(Exception):
             self.resp and self.resp.close()
-        except Exception:
-            pass

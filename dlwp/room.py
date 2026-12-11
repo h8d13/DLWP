@@ -1,5 +1,6 @@
 """Room: the live state of one match, shared by everyone watching it, plus the push loop."""
 
+import contextlib
 import json
 import os
 import queue
@@ -25,7 +26,6 @@ from .config import (
 from .deadlock_api import clean_text, http_json, num, u32
 from .feed import MatchFeed
 from .fields import HISTORY_KEYS, history_values, parse_player
-
 
 # Saved to data/matches/<match_id>.json, so a restart resumes the match instead of losing what only the
 # live streams gave (damage taken, heatmap, events). Keys that JSON turns into strings are listed with int.
@@ -327,7 +327,7 @@ class Room:
     def _winner_from_metadata(self):
         for wait in (30, 120, 600):
             time.sleep(wait)
-            try:
+            with contextlib.suppress(Exception):
                 meta = http_json(f"/v1/matches/{self.match_id}/metadata")
                 info = meta.get("match_info", meta)
                 w = info.get("winning_team")
@@ -339,8 +339,6 @@ class Room:
                 if w in TEAMS:
                     self.declare_winner(w)
                     return
-            except Exception:
-                continue
 
     def declare_winner(self, team):
         with self.lock:

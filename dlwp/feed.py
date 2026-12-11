@@ -1,6 +1,7 @@
 """MatchFeed: finds a match's broadcast URL, then runs one LiveQuery per entry in QUERIES."""
 
 import collections
+import contextlib
 import json
 import threading
 import time
@@ -146,8 +147,7 @@ class MatchFeed(threading.Thread):
                 traceback.print_exc()
             if tick >= 0 and qname not in REPLAYED_IN_FULL:
                 with self.room.lock:
-                    if tick > marks[qname]:
-                        marks[qname] = tick
+                    marks[qname] = max(marks[qname], tick)
 
     def resolve_broadcast(self):
         # Registered (--broadcast or POST /api/rooms/<id>/broadcast), or found before this restart.
@@ -155,13 +155,11 @@ class MatchFeed(threading.Thread):
             return self.room.broadcast_url
         url = None
         # Free endpoint next; it lists broadcasts the API already relays.
-        try:
+        with contextlib.suppress(Exception):
             for item in http_json("/v1/matches/live/urls"):
                 if int(item.get("match_id", 0)) == self.match_id and item.get("broadcast_url"):
                     url = item["broadcast_url"]
                     break
-        except Exception:
-            pass
         # Spectate (rate limited, cached server-side for 1h).
         if not url:
             url = http_json(f"/v1/matches/{self.match_id}/live/url", timeout=60).get("broadcast_url")
