@@ -1,4 +1,4 @@
-// Item feed: purchases, sales and upgrades as they happen. Kills and ultimates are left to the stream.
+// Item feed: purchases, sales and upgrades. Kills and ultimates are left to the stream.
 // To show a new server event type, add it to EVENTS.
 import {$, esc, fmtClock, TEAM, panelHead} from '../core/util.js';
 import {S, listen, playerBy, heroOf, itemOf} from '../core/state.js';
@@ -17,7 +17,7 @@ let list;
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Item feed', 'Purchases, sales and upgrades as they happen') + '<div class="feed-scroll"><ol class="feed"></ol></div>',
+  html: panelHead('Item feed', 'Purchases, sales and upgrades') + '<div class="feed-scroll"><ol class="feed"></ol></div>',
   mount(el) {
     list = $('.feed', el);
     bindItemTips(list);
@@ -57,5 +57,5 @@ function mergeUpgrades(events) {
 function render() {
   if (!S.match) return;
   const shown = mergeUpgrades(S.events).filter(ev => EVENTS[ev.type]).slice(-MAX_LINES).reverse();
-  list.innerHTML = shown.map(line).join('') || '<li class="faint">Item purchases show up here as they happen from now on.</li>';
+  list.innerHTML = shown.map(line).join('') || '<li class="faint">Item purchases show up here from now on.</li>';
 }

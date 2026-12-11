@@ -9,7 +9,7 @@ const images = {};
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Map', 'Where each team has spent its time since we joined · pick a hero below the map to see just them')
+  html: panelHead('Map', 'Where each team has spent its time.')
     + segHtml('Heatmap team', [['both', 'Both teams'], ['2', 'Amber'], ['3', 'Sapphire']], 'both')
     + `<div class="map-wrap"><canvas width="720" height="720" role="img" aria-label="Minimap with position heatmap"></canvas>
          <div class="map-empty faint">Positions appear once the live broadcast is flowing.</div></div>
