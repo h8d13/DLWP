@@ -36,22 +36,22 @@ function itemHtml(el) {
   };
 }
 
-// Statue buffs of one player (data-statues="<entity>"): what was picked up and what it would cost in the shop.
+const STATUE_IMG = new URL('../img/statue.png', import.meta.url).href;
+
+// Statue buffs of one player (data-statues="<entity>"): the stats gained and roughly what they are worth in souls.
 function statuesHtml(el) {
   const p = playerBy(el.dataset.statues);
   const {souls, rows} = p ? statueWorth(p, S.assets.items) : {rows: []};
   if (!rows.length) return null;
   const n = rows.reduce((acc, r) => acc + r.n, 0);
-  const share = p.net_worth ? ` · ${(souls / p.net_worth * 100).toFixed(1)}% of net worth` : '';
   return {
     cls: '',
     html: `
-    <div class="itip-head"><div><div class="itip-name">Statue buffs</div>
-      <div class="itip-sub">${n} picked up · ≈ ${fmtInt(souls)} souls${share}</div></div></div>
-    <div class="itip-stats itip-worth">${rows.map(r => `<div><span>${esc(r.label)} <i>×${r.n}</i>${r.item ? `<small>${esc(r.item)}</small>` : ''}</span>
+    <div class="itip-head"><img class="statue" src="${STATUE_IMG}" alt="">
+      <div><div class="itip-name">Statue buffs</div><div class="itip-sub">${n} picked up</div></div></div>
+    <div class="itip-stats itip-worth">${rows.map(r => `<div><span>${esc(r.label)} <i>×${r.n}</i></span>
       <b class="num">${esc(r.amount)}</b><b class="num">${r.souls == null ? '–' : fmtInt(r.souls)}</b></div>`).join('')}
-      <div class="total"><span>Total</span><b></b><b class="num">≈ ${fmtInt(souls)}</b></div></div>
-    <p class="itip-desc">Souls the same stats cost in the shop, at the cheapest tier I–II item for each (named under the stat). Diminishing returns are ignored.</p>`,
+      <div class="total"><span>Estimated value</span><b class="num">≈ ${fmtInt(souls)} souls</b></div></div>`,
   };
 }
 

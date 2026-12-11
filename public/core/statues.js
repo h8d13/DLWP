@@ -83,14 +83,14 @@ function shopRates(items) {
       const buff = m && Number(m[1]) > 0 && BUFFS.find(b => b.shop === label && !!b.pct === !!m[2]);
       if (!buff) continue;
       const souls = it.cost / Number(m[1]);
-      if (!rates[buff.label] || souls < rates[buff.label].souls) rates[buff.label] = {souls, item: it.name};
+      if (!rates[buff.label] || souls < rates[buff.label]) rates[buff.label] = souls;
     }
   }
   return rates;
 }
 
 // A player's statue buffs and what they would cost in the shop:
-// {souls, rows: [{label, n, amount: '+45', souls, item: the shop item the price comes from}]}.
+// {souls, rows: [{label, n, amount: '+45', souls}]}.
 // A buff no shop item sells has souls: null and is left out of the total.
 export function statueWorth(p, items) {
   const prices = shopRates(items), rows = [];
@@ -99,9 +99,9 @@ export function statueWorth(p, items) {
     const got = p.statue_buffs && p.statue_buffs.get(buff);
     if (!got) continue;
     const total = got.total * (buff.scale || 1), price = prices[buff.label];
-    const worth = price ? total * price.souls : null;
+    const worth = price ? total * price : null;
     souls += worth || 0;
-    rows.push({label: buff.label, n: got.n, souls: worth, item: price && price.item,
+    rows.push({label: buff.label, n: got.n, souls: worth,
                amount: `+${Number(total.toFixed(2))}${buff.pct ? '%' : buff.suffix || ''}`});
   }
   return {souls, rows};

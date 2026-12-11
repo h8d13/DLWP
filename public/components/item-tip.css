@@ -21,12 +21,12 @@
 .itip-tiers li b { text-align: center; border: 1px solid var(--faint); font-size: 10px; }
 .itip-tiers li.on { color: var(--ink); }
 .itip-tiers li.on b { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
-/* statue buffs: stat (count, shop item it is priced at) | amount | souls */
+/* statue buffs: stat (count) | amount | souls */
 .itip-worth div { display: grid; grid-template-columns: 1fr auto 52px; align-items: baseline; text-align: right; }
 .itip-worth span { text-align: left; }
 .itip-worth i { font-style: normal; color: var(--faint); }
-.itip-worth small { display: block; font-size: 10px; color: var(--faint); }
-.itip-worth b + b { color: var(--gold); }
-.itip-worth .total { border-bottom: 0; padding-top: 4px; }
+.itip-worth b + b, .itip-worth .total b { color: var(--gold); }
+.itip-worth .total { grid-template-columns: 1fr auto; border-bottom: 0; padding-top: 4px; }
 .itip-worth .total span { color: var(--ink); }
+.itip-head img.statue { width: 34px; height: 56px; padding: 0; background: none; }
 [data-statues] { cursor: help; }
