@@ -1,7 +1,9 @@
 /* soul bags */
-.bag-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; font-size: 13px; }
+.bag-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 4px 0 8px; font-size: 13px; }
 .bag-totals > div { display: grid; gap: 2px; padding: 6px 8px; background: rgba(2, 26, 30, .45); border-left: 2px solid var(--team); }
 .bag-totals .amber { --team: var(--amber); }
 .bag-totals .sapphire { --team: var(--sapphire); }
 .bag-totals .faint { font-size: 12px; }
+.bag-totals .bag-big { --team: var(--gold); }
+.bag-totals .bag-big > b:first-child { color: var(--gold); }
 .bag-list { max-height: 260px; }

@@ -17,7 +17,7 @@ let list;
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Item feed', 'Purchases, sales and upgrades as they happen') + '<ol class="feed"></ol>',
+  html: panelHead('Item feed', 'Purchases, sales and upgrades as they happen') + '<div class="feed-scroll"><ol class="feed"></ol></div>',
   mount(el) {
     list = $('.feed', el);
     bindItemTips(list);
