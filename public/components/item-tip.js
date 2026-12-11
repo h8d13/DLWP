@@ -22,7 +22,7 @@ export function showItemTip(el) {
        it.cost && `${fmtInt(it.cost)} souls`, it.active && 'Active'].filter(Boolean).join(' · ');
   const stats = (it.stats || []).map(([k, v]) => `<div><span>${esc(k)}</span><b class="num">${esc(v)}</b></div>`).join('');
   const tiers = (it.tiers || []).map((t, i) => t ? `<li class="${upg != null && upg > i ? 'on' : ''}"><b>${i + 1}</b> ${esc(t)}</li>` : '').join('');
-  tip.className = `itip ${it.type === 'ability' ? 'ability' : esc(it.slot || '')}`;
+  tip.className = `itip ${it.type === 'ability' ? '' : esc(it.slot || '')}`;  // no 'ability' class: hero-card.css styles .ability
   tip.innerHTML = `
     <div class="itip-head">${it.image ? `<img src="${esc(it.image)}" alt="">` : ''}
       <div><div class="itip-name">${esc(it.name)}</div><div class="itip-sub">${esc(sub)}</div></div></div>
