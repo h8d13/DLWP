@@ -16,6 +16,8 @@ Uses the unofficial [API](https://api.deadlock-api.com/docs). Some assets from [
 
 What are the numbers, mason? LOOK AT THIS GRAAAAPH!
 
+![meme](https://www.reddit.com/r/TheMatpatEffect/comments/1qq6dnt/look_at_this_photograph_of_a_photograph/)
+
 ## Why ?
 
 While watching DLNS, I often noticed that they had to make new UI items for display.
