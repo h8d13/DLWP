@@ -15,7 +15,7 @@ const COLS = [
    fmt: (v, p) => `${fmtInt(p.kills + p.assists)} · ${Math.round(v)}%`},
   {key: 'net_worth', label: 'Souls', bar: true},
   {key: 'gold', label: 'Unspent'},
-  {key: 'statues', label: 'Statues', title: 'Permanent buffs from statues and Sinner\'s Sacrifice jackpots (the game records both the same way). Hover a value for the buffs and what they are worth',
+  {key: 'statues', label: 'Statues', title: 'Permanent buffs from statues, Sinner\'s Sacrifice jackpots and Violet\'s sketches. Hover a value for the buffs and what they are worth',
    attrs: p => p.statues ? `data-statues="${p.entity}"` : ''},
   {key: 'spm', label: 'Souls/min', calc: (p, m) => m ? p.net_worth / m : 0},
   {key: 'last_hits', label: 'LH'}, {key: 'denies', label: 'Den'},

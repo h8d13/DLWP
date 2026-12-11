@@ -38,7 +38,7 @@ function itemHtml(el) {
 
 const STATUE_IMG = new URL('../img/statue.png', import.meta.url).href;
 
-// Statue buffs (statues and Sinner's jackpots) of one player (data-statues="<entity>"): the stats gained and roughly what they are worth in souls.
+// Permanent buffs (statues, Sinner's jackpots, Violet's sketches) of one player (data-statues="<entity>"): the stats gained and roughly what they are worth in souls.
 function statuesHtml(el) {
   const p = playerBy(el.dataset.statues);
   const {souls, rows} = p ? statueWorth(p, S.assets.items) : {rows: []};
@@ -48,7 +48,7 @@ function statuesHtml(el) {
     cls: '',
     html: `
     <div class="itip-head"><img class="statue" src="${STATUE_IMG}" alt="">
-      <div><div class="itip-name">Statue buffs</div><div class="itip-sub">${n} from statues and Sinner's jackpots</div></div></div>
+      <div><div class="itip-name">Statue buffs</div><div class="itip-sub">${n} from statues, Sinner's jackpots and sketches</div></div></div>
     <div class="itip-stats itip-worth">${rows.map(r => `<div><span>${esc(r.label)} <i>×${r.n}</i></span>
       <b class="num">${esc(r.amount)}</b><b class="num">${r.souls == null ? '–' : fmtInt(r.souls)}</b></div>`).join('')}
       <div class="total"><span>Estimated value</span><b class="num">≈ ${fmtInt(souls)} souls</b></div></div>`,

@@ -2,7 +2,8 @@
 // Each statue buff type and level is one entry in m_vecStatViewerModifierValues, keyed by a source id,
 // whose value is the total gained: value / one buff's value = buffs picked up.
 // Buff values per level: /v1/assets/misc-entities (is_permanent_pickup) and the Deadlock wiki.
-// Sinner's Sacrifice jackpots grant the same buffs under the same source ids, so they are counted here too.
+// Sinner's Sacrifice jackpots grant the same buffs under the same source ids, so they are counted here too,
+// and so are Violet's sketches (her own permanent pickups).
 // statueWorth() prices those buffs against shop items, for the tooltip on the Statues stat.
 
 // One entry per buff. types: the stat types it is written under (ability range also sets ability radius).
@@ -34,9 +35,14 @@ const KNOWN = new Map([
   [0x3521df71, 0.5], [0x354fdae6, 0.75],
   [0xcb15f544, 0.5], [0x397142a8, 1], [0xbe20be7b, 0.5], [0x62ce55ce, 1],
   [0x3f1d680a, 3], [0x5577b79f, 4],
+  // level 3, from the demo of match 151851982 (2026-12-11)
+  [0xacfa22af, 30], [0x2ba1975e, 15.748], [0x89fe7a02, 1], [0xb67a2d93, 2.5], [0x6a3de926, 7],
+  [0x876745dc, 1], [0x1d17a7ba, 4], [0xe2638615, 1.5], [0x54d5e57c, 1.5], [0xcd8590f7, 6],
+  // Violet's sketch pickups (pickup_artist_drawing_*), part of her kit: counted like statue buffs
+  [0xe89e26f2, 7.874],
 ]);
 
-// Other sources (mostly level 3) are learned when one grows by exactly one buff of the level the
+// Other sources (in case a patch changes the ids) are learned when one grows by exactly one buff of the level the
 // game clock says statues drop right now (level 2 from 10:00, level 3 from 30:00).
 const learned = new Map();
 const last = new Map();  // `${entity}:${source}` -> value
