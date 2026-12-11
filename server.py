@@ -40,7 +40,7 @@ def main():
                          "as 'Playing Broadcast')")
     ap.add_argument("--delay", type=float, default=config.DELAY_S, metavar="SECONDS",
                     help="hold every match's stats back this long, to line up with a delayed stream "
-                         "(default 0; per match: POST /api/rooms/<match_id>/delay)")
+                         "(default 25; per match: POST /api/rooms/<match_id>/delay)")
     args = ap.parse_args()
     if not 0 <= args.delay <= config.MAX_DELAY_S:
         ap.error(f"--delay must be 0 to {config.MAX_DELAY_S} seconds")

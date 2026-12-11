@@ -29,8 +29,8 @@ curl -X POST http://127.0.0.1:8000/api/rooms/<match_id>/broadcast \
 
 ## Delay
 
-To line the stats up with a delayed stream, hold them back by some seconds: every match with `--delay 120`
-(or `DLWP_DELAY=120`), or one match, while it runs:
+Stats are held back 25 s by default. To line them up with a delayed stream, change that: every match with `--delay 120`
+(or `DLWP_DELAY=120`; `0` turns it off), or one match, while it runs:
 
 ```sh
 curl -X POST http://127.0.0.1:8000/api/rooms/<match_id>/delay \
