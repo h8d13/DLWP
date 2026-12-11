@@ -65,7 +65,7 @@ def _abilities(r):
     return out
 
 
-# stat types (m_eValType) that golden statue buffs raise; public/core/statues.js turns these into a count
+# stat types (m_eValType) that golden statue (and Sinner's jackpot) buffs raise; public/core/statues.js turns these into a count
 STATUE_STAT_TYPES = {20, 33, 36, 46, 65, 70, 96, 104, 135, 138, 170}
 
 

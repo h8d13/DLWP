@@ -2,6 +2,7 @@
 // Each statue buff type and level is one entry in m_vecStatViewerModifierValues, keyed by a source id,
 // whose value is the total gained: value / one buff's value = buffs picked up.
 // Buff values per level: /v1/assets/misc-entities (is_permanent_pickup) and the Deadlock wiki.
+// Sinner's Sacrifice jackpots grant the same buffs under the same source ids, so they are counted here too.
 // statueWorth() prices those buffs against shop items, for the tooltip on the Statues stat.
 
 // One entry per buff. types: the stat types it is written under (ability range also sets ability radius).
