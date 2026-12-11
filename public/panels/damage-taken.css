@@ -1,0 +1,21 @@
+/* damage taken, by source */
+.dt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.dt-team { font-size: 12px; color: var(--muted); margin: 2px 0 4px; }
+.dt-team b:first-child { color: var(--team); }
+.dt-grid .table-wrap { overflow-x: auto; }
+table.dt { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dt th {
+  text-align: right; font-weight: 500; font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--faint); padding: 4px 6px; border-bottom: 1px solid var(--gold-line); white-space: nowrap;
+}
+.dt th img { width: 24px; height: 24px; object-fit: cover; display: block; margin-left: auto; }
+.dt td { text-align: right; padding: 4px 6px; border-bottom: 1px solid rgba(197, 162, 83, .08); white-space: nowrap; }
+.dt th:first-child, .dt td:first-child { text-align: left; }
+.dt .p { display: flex; align-items: center; gap: 8px; }
+.dt .p img { width: 24px; height: 24px; object-fit: cover; border-left: 3px solid var(--team); }
+/* each cell is shaded in the colour of whoever dealt the damage: the other team, or neutral for the rest */
+.dt-grid .amber { --dealer: var(--sapphire); }
+.dt-grid .sapphire { --dealer: var(--amber); }
+.dt td.num:not(.tot) { background: linear-gradient(to right, color-mix(in srgb, var(--dealer) 34%, transparent) var(--w), transparent var(--w)); }
+.dt td.x { --dealer: var(--ink); }
+.dt td.tot { font-weight: 600; }

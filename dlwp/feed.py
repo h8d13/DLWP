@@ -44,6 +44,10 @@ STRUCT_SQL = "\nUNION ALL ".join(
  "CBodyComponent__m_vecX" AS vx, "CBodyComponent__m_vecY" AS vy
 FROM {table}""" for kind, table in STRUCT_TABLES)
 
+# Every hit. Victim and attacker are entity indexes (a hero's is its pawn). There is no running "damage
+# taken" total in the player data, so it is summed from these, starting when we join.
+DAMAGE_SQL = "SELECT tick, damage, entindex_victim AS victim, entindex_attacker AS attacker FROM DamageEvent"
+
 # (name, SQL, Room method that receives each row, min ticks between rows per entity)
 QUERIES = [
     ("players", players_sql(), "on_player_row", 32),    # at most one row per player every 0.5 s
@@ -52,6 +56,7 @@ QUERIES = [
     ("positions", POS_SQL, "on_pos_row", 64),           # one position per hero per second
     ("bags", BAGS_SQL, "on_bag_row", 0),
     ("structures", STRUCT_SQL, "on_struct_row", 0),
+    ("damage", DAMAGE_SQL, "on_damage_row", 0),
 ]
 
 

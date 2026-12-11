@@ -111,6 +111,7 @@ def build_assets():
             "tiers": ability_tiers(it) if t == "ability" else None,
             "slot": it.get("item_slot_type"), "tier": it.get("item_tier"), "cost": it.get("cost"),
             "active": it.get("is_active_item"), "ability_type": it.get("ability_type"),
+            "shop": bool(it.get("shopable")) and not it.get("disabled"),  # sold in the shop right now
             "image": _first(it, "shop_image_small_webp", "shop_image_small", "image_webp", "image",
                             "shop_image_webp", "shop_image"),
         }

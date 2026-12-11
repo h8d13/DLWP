@@ -94,6 +94,7 @@ class DirectRoom {
     this.history = []; this.events = []; this.eventSeq = 0;
     this.pos = {}; this.pawnCtrl = {}; this.heat = {}; this.heatSamples = []; this.heatSeq = 0; this.heatPushed = 0;
     this.structs = null; this.structList = null; this.structTick = null;
+    this.taken = {};
     this.winner = null;
   }
 
@@ -181,6 +182,20 @@ class DirectRoom {
     } else if (changed) this.dirty = true;
   }
 
+  // damage taken per hero and source (an enemy's controller entity, 'structures' or 'other'), since we joined
+  on_damage_row(r) {
+    const dmg = num(r.damage);
+    if (dmg <= 0) return;
+    const victim = this.players[this.pawnCtrl[r.victim]];
+    if (!victim) return;  // not a hero, or a body we cannot tie to a hero yet
+    const by = this.players[this.pawnCtrl[r.attacker]];
+    const isStruct = (this.structs && this.structs[r.attacker]) || (this.structList && this.structList[r.attacker]);
+    const source = by && by.team !== victim.team ? String(by.entity) : !by && isStruct ? 'structures' : 'other';
+    const row = this.taken[victim.entity] || (this.taken[victim.entity] = {});
+    row[source] = (row[source] || 0) + dmg;
+    this.dirty = true;
+  }
+
   on_gameover_row(r) { if (C.TEAMS.includes(r.winning_team)) this.declareWinner(r.winning_team); }
 
   onBroadcastEnd() {
@@ -233,7 +248,7 @@ class DirectRoom {
       history: full ? this.history : this.history.slice(-2), history_full: full,
       history_fields: SPEC.history_keys, history_step: C.HISTORY_STEP_S,
       events: full ? this.events : this.events.slice(-30),
-      pos: this.pos, structures: this.structs && Object.values(this.structs), heat_grid: C.HEAT_GRID, map_radius: C.MAP_RADIUS,
+      pos: this.pos, structures: this.structs && Object.values(this.structs), damage_taken: this.taken, heat_grid: C.HEAT_GRID, map_radius: C.MAP_RADIUS,
     };
     if (full) { snap.heat = this.heat; snap.heat_seq = this.heatSeq; }
     else { snap.heat_add = this.heatSamples.filter(s => s[0] > this.heatPushed); this.heatPushed = this.heatSeq; }
@@ -245,7 +260,7 @@ class DirectRoom {
 // Everything a room has accumulated lives in this page, so a reload used to start from nothing. It is kept
 // in sessionStorage (this tab only, gone when the tab closes) and picked up again if it is recent. Positions
 // and structures are not kept: the new streams send them again within seconds.
-const KEEP = ['players', 'rules', 'tick', 'history', 'events', 'eventSeq', 'heat', 'heatSeq', 'winner'];
+const KEEP = ['players', 'rules', 'tick', 'history', 'events', 'eventSeq', 'heat', 'heatSeq', 'taken', 'winner'];
 const KEEP_MS = 60 * 60 * 1000;  // an hour: about as long as a long game
 const roomKey = id => `dlwp.room.${id}`;
 function saveRoom(room) {

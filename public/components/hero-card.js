@@ -11,7 +11,8 @@ card.className = 'card hidden';
 card.setAttribute('role', 'tooltip');
 document.body.appendChild(card);
 
-// Rows of small stats under the card header. Add or remove entries here.
+// Rows of small stats under the card header: [label, value, attributes of the cell (optional)].
+// Add or remove entries here.
 const STAT_ROWS = [
   [
     ['K/D/A', p => `${p.kills}/${p.deaths}/${p.assists}`],
@@ -23,7 +24,7 @@ const STAT_ROWS = [
     ['Unspent', p => fmtInt(p.gold)],
     ['Health', p => p.alive ? `${fmtInt(p.health)}/${fmtInt(p.health_max)}` : 'Dead'],
     ['Streak', p => p.streak || 0],
-    ['Statues', p => p.statues || 0],
+    ['Statues', p => p.statues || 0, p => p.statues ? `data-statues="${p.entity}"` : ''],  // hover: the buffs and their worth
     ['Healing', p => fmtK(p.hero_healing)],
   ],
 ];
@@ -114,11 +115,11 @@ function render() {
       <div class="who"><div class="hero">${esc(h.name)}</div><div class="player">${esc(p.name)} · ${TEAM_NAME[p.team]}</div></div>
       <div class="big"><b class="num">${fmtInt(p.net_worth)}</b><span class="faint" style="font-size:11px">souls · lvl ${p.level}</span></div>
     </div>
-    ${STAT_ROWS.map(row => `<div class="stat-row num">${row.map(([label, f]) => `<div><small>${label}</small><b>${f(p)}</b></div>`).join('')}</div>`).join('')}
+    ${STAT_ROWS.map(row => `<div class="stat-row num">${row.map(([label, f, attrs]) => `<div ${attrs ? attrs(p) : ''}><small>${label}</small><b>${f(p)}</b></div>`).join('')}</div>`).join('')}
     <div class="faint ult-line" style="font-size:11px"></div>
     <h4>Abilities</h4><div class="abilities">${abilitiesHtml(p) || '<span class="faint">–</span>'}</div>
     <h4>Items · ${(p.items || []).length}</h4><div class="items">${itemsHtml(p)}</div>
-    <div class="hint">${S.pinned === S.hover ? 'Pinned · click the hero again or press Esc to close' : 'Click to pin · hover items and abilities for details'}</div>`;
+    <div class="hint">${S.pinned === S.hover ? 'Pinned · click the hero again or press Esc to close' : 'Click to pin · hover items, abilities and statues for details'}</div>`;
   tick();
 }
 

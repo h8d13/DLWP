@@ -49,6 +49,8 @@ class Room:
         self.structs = None        # structure entity -> [team, kind, x, y, hp, max hp] while it stands; None = not known yet
         self.struct_list = None    # the list a new structures stream opens with, while it is still arriving
         self.struct_tick = None
+        self.taken = {}            # controller entity -> {source: damage taken since we joined}; a source is
+        #                            an enemy's controller entity, "structures" or "other"
         self.winner = None
 
     # ---- feed lifecycle
@@ -198,6 +200,26 @@ class Room:
             elif changed:
                 self.dirty = True
 
+    def on_damage_row(self, r):
+        dmg = num(r.get("damage"))
+        if dmg <= 0:
+            return
+        with self.lock:
+            victim = self.players.get(self.pawn_ctrl.get(r.get("victim")))
+            if not victim:
+                return  # not a hero, or a body we cannot tie to a hero yet
+            attacker = r.get("attacker")
+            by = self.players.get(self.pawn_ctrl.get(attacker))
+            if by and by["team"] != victim["team"]:
+                source = str(by["entity"])
+            elif not by and (attacker in (self.structs or {}) or attacker in (self.struct_list or {})):
+                source = "structures"
+            else:
+                source = "other"  # troopers, neutrals, self-inflicted
+            row = self.taken.setdefault(str(victim["entity"]), {})
+            row[source] = row.get(source, 0) + dmg
+            self.dirty = True
+
     def on_gameover_row(self, r):
         if r.get("winning_team") in TEAMS:
             self.declare_winner(r["winning_team"])
@@ -293,6 +315,7 @@ class Room:
                 "events": self.events if full else self.events[-30:],
                 "pos": self.pos,
                 "structures": None if self.structs is None else list(self.structs.values()),
+                "damage_taken": self.taken,
                 "heat_grid": HEAT_GRID,
                 "map_radius": MAP_RADIUS,
             }
