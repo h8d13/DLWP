@@ -2,7 +2,7 @@
 
 A Deadlock Watch Party site made for DLNS [hackathon](https://hackathon.dlns.gg/)
 
-Uses the unofficial [API](https://api.deadlock-api.com/docs). Some assets from [Wiki](https://deadlock.wiki)
+Uses the unofficial [API](https://api.deadlock-api.com/docs). Some assets from [Wiki](https://deadlock.wiki).
 
 > Zero dependencies beyond a Python interpreter.
 
