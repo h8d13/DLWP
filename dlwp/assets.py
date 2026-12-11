@@ -92,6 +92,8 @@ def build_assets():
         heroes[h["id"]] = {"name": h.get("name"),
                            "icon": _first(img, "icon_image_small_webp", "icon_image_small"),
                            "card": _first(img, "icon_hero_card_webp", "icon_hero_card"),
+                           "critical": _first(img, "hero_card_critical_webp", "hero_card_critical"),
+                           "gloat": _first(img, "hero_card_gloat_webp", "hero_card_gloat"),
                            "minimap": _first(img, "minimap_image_webp", "minimap_image")}
     items, by_class, components = {}, {}, {}
     for it in http_json("/v1/assets/items", timeout=90):

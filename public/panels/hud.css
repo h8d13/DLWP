@@ -20,7 +20,7 @@
 .chip.amber { --team: var(--amber); }
 .chip.sapphire { --team: var(--sapphire); }
 .chip .portrait { position: relative; aspect-ratio: 1; overflow: hidden; background: #032126; }
-.chip .portrait img { width: 100%; height: 100%; object-fit: cover; }
+.chip .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .chip .lvl {
   position: absolute; left: 0; bottom: 0; background: rgba(2, 26, 30, .85); font-size: 11px; font-weight: 600;
   padding: 0 5px; line-height: 17px;

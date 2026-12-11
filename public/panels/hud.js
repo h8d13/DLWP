@@ -25,6 +25,9 @@ export default {
   },
 };
 
+const LOW_HP = 0.3;       // health share under which a hero shows as low (red bar, critical portrait)
+const GLOAT_STREAK = 3;  // kill streak for the gloat portrait: the game client's citadel_kill_streak_min
+
 function makeChip(p) {
   const chip = document.createElement('div');
   chip.className = `chip ${TEAM[p.team]}`;
@@ -56,7 +59,11 @@ function render() {
       if (box.children[i] !== chip) box.insertBefore(chip, box.children[i] || null);
       const h = heroOf(p);
       const img = $('img', chip);
-      if (h.icon && img.getAttribute('src') !== h.icon) img.src = h.icon;
+      // in-game top bar portraits: the hero card, its "critical" version at low health, "gloat" on a kill streak
+      const low = p.alive && p.health_max > 0 && p.health / p.health_max < LOW_HP;
+      const gloat = p.alive && (p.streak || 0) >= GLOAT_STREAK;
+      const src = (low && h.critical) || (gloat && h.gloat) || h.card || h.icon;
+      if (src && img.getAttribute('src') !== src) img.src = src;
       img.alt = h.name;
       chip.setAttribute('aria-label', `${h.name}, ${p.name}`);
       $('.lvl', chip).textContent = p.level;
@@ -65,7 +72,7 @@ function render() {
       bank.textContent = `${fmtK(p.gold || 0)} unspent`;
       bank.title = `${fmtInt(p.gold)} souls not spent yet`;
       $('.hp span', chip).style.width = (p.health_max ? Math.max(0, Math.min(1, p.health / p.health_max)) * 100 : 0) + '%';
-      chip.classList.toggle('low-hp', p.alive && p.health_max > 0 && p.health / p.health_max < 0.3);
+      chip.classList.toggle('low-hp', low);
       $('.kda', chip).textContent = `${p.kills}/${p.deaths}/${p.assists}`;
       chip.classList.toggle('pinned', S.pinned === String(p.entity));
     });
