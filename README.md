@@ -29,11 +29,15 @@ This projects aims to "democratize" what stats people want to see during a game.
 > DLNS operators could then simply serve this per scheduled match using matchID (already `!id` exists).
 > Perhaps `!stats` :)
 
+> "the devil is in the details"
+
 ---
 
 See: [Operator](./OP.md) for how it would work in practice.
+And: [Notes](./Notes.md) for how the app was designed.
 
 If you can't be fucked, there is a deployed version [here](https://h8d13.github.io/DLWP/) on github.
+> It builds automatically using Github actions.
 
 That's it folks.
 
