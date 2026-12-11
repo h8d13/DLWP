@@ -9,7 +9,7 @@ let totals, list;
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Soul bags', 'Souls dropped on death and who picked them up · saved = a teammate took it first')
+  html: panelHead('Soul bags', 'Souls dropped on death and who picked them up')
     + '<div class="bag-totals"></div><ol class="feed bag-list"></ol>',
   mount(el) {
     totals = el.querySelector('.bag-totals');

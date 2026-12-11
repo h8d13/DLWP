@@ -14,7 +14,7 @@ let box;
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Damage taken', 'Who dealt it, for each hero · counted since the match was joined, not from its start')
+  html: panelHead('Damage taken', 'Who dealt it, for each hero')
     + '<div class="dt-grid"></div>',
   mount(el) {
     box = el.querySelector('.dt-grid');
