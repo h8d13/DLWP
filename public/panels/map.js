@@ -98,8 +98,8 @@ function drawHeat(ctx, W, H, G) {
 }
 
 // Structures still standing come live (S.match.structures: [team, kind, x, y] in world units), so a destroyed
-// one disappears. The map asset's markers are used for the cores, and for everything until that list arrives:
-// it gives each marker's top-left corner; the structure sits at its centre (cores 30% x 8%, rest 10% x 10%).
+// one disappears. Until that list arrives the map asset's markers are shown: it gives each marker's top-left
+// corner and the structure sits at the centre of a 10% x 10% box. Its "core" markers are the spawns: not drawn.
 const DOT = {patron: 7, walker: 5, guardian: 5, base: 4, shrine: 4};  // half side, in canvas px
 function drawObjectives(ctx, W, H) {
   const live = S.match.structures, R = S.match.map_radius || (S.assets.map && S.assets.map.radius) || 10752;
@@ -109,10 +109,8 @@ function drawObjectives(ctx, W, H) {
   };
   const objs = (S.assets.map && S.assets.map.objectives) || {};
   for (const [name, o] of Object.entries(objs)) {
-    const core = name.endsWith('_core');
-    if (live && !core) continue;
-    const [mw, mh] = core ? [.3, .08] : [.1, .1];
-    dot((o.left_relative + mw / 2) * W, (o.top_relative + mh / 2) * H, /core|titan/.test(name) ? 7 : 5,
+    if (live || name.endsWith('_core')) continue;
+    dot((o.left_relative + .05) * W, (o.top_relative + .05) * H, name.endsWith('_titan') ? 7 : 5,
         name.startsWith('team0') ? cssVar('--amber') : cssVar('--sapphire'));
   }
   for (const [team, kind, x, y] of live || []) {
