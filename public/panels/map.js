@@ -97,11 +97,13 @@ function drawHeat(ctx, W, H, G) {
   ctx.restore();
 }
 
-// objectives come from the map asset, positioned relative to the image
+// objectives come from the map asset: left/top are the top-left corner of the game's marker (like CSS margins),
+// a 30% x 8% box for the cores and 10% x 10% for the rest, so the structure sits at that corner plus half the box
 function drawObjectives(ctx, W, H) {
   const objs = (S.assets.map && S.assets.map.objectives) || {};
   for (const [name, o] of Object.entries(objs)) {
-    const x = o.left_relative * W, y = o.top_relative * H;
+    const [mw, mh] = name.endsWith('_core') ? [.3, .08] : [.1, .1];
+    const x = (o.left_relative + mw / 2) * W, y = (o.top_relative + mh / 2) * H;
     const r = /core|titan/.test(name) ? 7 : 5;
     ctx.fillStyle = name.startsWith('team0') ? cssVar('--amber') : cssVar('--sapphire');
     ctx.strokeStyle = '#021a1e'; ctx.lineWidth = 2;
