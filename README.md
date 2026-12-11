@@ -2,11 +2,9 @@
 
 A Deadlock Watch Party site made for DLNS [hackathon](https://hackathon.dlns.gg/)
 
-Uses the unofficial [API](https://api.deadlock-api.com/docs)
+Uses the unofficial [API](https://api.deadlock-api.com/docs). Some assets from [Wiki](https://deadlock.wiki)
 
-Some assets from [Wiki](https://deadlock.wiki)
-
-> Zero dependencies beyond Python interpreter.
+> Zero dependencies beyond a Python interpreter.
 
 ## Main features are:
 
@@ -26,7 +24,7 @@ But this is quite limited in terms of how interactive it is for the end-consumer
 
 This projects aims to "democratize" what stats people want to see during a game.
 
-> DLNS operators could then simply serve this per scheduled match using matchID.
+> DLNS operators could then simply serve this per scheduled match using matchID (already `!id` exists).
 > Perhaps `!stats` :)
 
 ## Running it
