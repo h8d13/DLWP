@@ -56,8 +56,23 @@ export function running() {
   const m = S.match;
   return m && m.status && m.status.phase === 'live' && !m.paused && m.winner == null;
 }
-// seconds since the last 1 Hz update, so clocks tick smoothly in between; capped if updates stall
-const drift = () => running() ? Math.min(5, (Date.now() - S.receivedAt) / 1000) : 0;
+// Clocks run on the browser's clock between updates. The broadcast arrives in bursts of a few seconds, so an
+// update's times are often behind what the clock already shows (taken halfway through a burst, or a late
+// burst): following each update made the clock jump back, then forward. So the clock keeps its lead over an
+// update that is behind, and only resyncs to one that is ahead or more than RESYNC_S behind (rewind, new stream).
+const RESYNC_S = 6;
+let lead = 0;  // seconds the clock was ahead of the current update when it arrived
+function syncClock(m, prev, prevReceivedAt) {
+  const prevLead = lead;
+  lead = 0;
+  const live = x => x.status && x.status.phase === 'live' && !x.paused && x.winner == null && x.server_time != null;
+  if (!prev || !live(prev) || !live(m)) return;
+  const shown = prev.server_time + prevLead + Math.min(5, (Date.now() - prevReceivedAt) / 1000);  // on the clock right now
+  const ahead = shown - m.server_time;
+  if (ahead > 0 && ahead <= RESYNC_S) lead = ahead;
+}
+// seconds to add to the current update's times; stops advancing 5 s after the last update if they stall
+const drift = () => running() ? lead + Math.min(5, (Date.now() - S.receivedAt) / 1000) : 0;
 export function serverNow() {
   const m = S.match;
   return !m || m.server_time == null ? null : m.server_time + drift();
@@ -88,12 +103,14 @@ function nameHistory(row, keys) {
 
 export function applyMatch(m) {
   countStatues(m.players || [], m.game_time);
+  const prev = S.match, prevReceivedAt = S.receivedAt;
   S.match = m;
+  syncClock(m, prev, prevReceivedAt);
+  S.receivedAt = Date.now();
   if (S.startT == null && m.game_time != null && m.game_time >= 0) {
     const step = m.history_step || 10;
     S.startT = Math.floor(m.game_time / step) * step;
   }
-  S.receivedAt = Date.now();
   const history = (m.history || []).map(row => nameHistory(row, m.history_fields || []));
   if (m.history_full) S.history = history;
   else for (const row of history) {
