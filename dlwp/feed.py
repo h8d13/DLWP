@@ -39,7 +39,7 @@ STRUCT_TABLES = [("guardian", "CNPC_TrooperBoss"), ("walker", "CNPC_Boss_Tier2")
                  ("shrine", "CCitadel_Destroyable_Building"), ("patron", "CNPC_Boss_Tier3")]
 STRUCT_SQL = "\nUNION ALL ".join(
     f"""SELECT tick, entity_index, delta_type, '{kind}' AS kind, "m_iTeamNum" AS team, "m_iHealth" AS hp,
- {'0' if kind == 'shrine' else '"m_lifeState"'} AS life,
+ "m_iMaxHealth" AS maxhp, {'0' if kind == 'shrine' else '"m_lifeState"'} AS life,
  "CBodyComponent__m_cellX" AS cx, "CBodyComponent__m_cellY" AS cy,
  "CBodyComponent__m_vecX" AS vx, "CBodyComponent__m_vecY" AS vy
 FROM {table}""" for kind, table in STRUCT_TABLES)

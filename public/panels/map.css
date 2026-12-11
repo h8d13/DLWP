@@ -11,3 +11,13 @@
 .map-heroes button:hover, .map-heroes button[aria-pressed=true] { opacity: 1; }
 .map-heroes button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--gold); }
 .map-heroes img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* structure health, on hover */
+.map-tip {
+  position: fixed; z-index: 60; width: 240px; background: #041f25; border: 1px solid var(--gold-soft);
+  border-top: 3px solid var(--team, var(--gold)); box-shadow: 0 12px 32px rgba(0, 0, 0, .6); padding: 8px 10px;
+  pointer-events: none; font-size: 12px; text-align: left;
+}
+.map-tip p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.map-hp { height: 5px; margin-top: 4px; background: rgba(244, 241, 234, .14); }
+.map-hp i { display: block; height: 100%; background: var(--team, var(--gold)); }

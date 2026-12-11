@@ -167,7 +167,7 @@ class DirectRoom {
     if (up) {
       if (typeof r.cx !== 'number' || typeof r.cy !== 'number' || !C.TEAMS.includes(r.team)) return;
       entry = [r.team, r.kind, Math.round((r.cx - C.CELL_CENTER) * C.CELL_UNITS + num(r.vx)),
-               Math.round((r.cy - C.CELL_CENTER) * C.CELL_UNITS + num(r.vy))];
+               Math.round((r.cy - C.CELL_CENTER) * C.CELL_UNITS + num(r.vy)), num(r.hp), num(r.maxhp)];
     }
     const opening = this.structList != null, known = opening ? this.structList : this.structs;
     if (!known) return;

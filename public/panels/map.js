@@ -1,8 +1,9 @@
 // Minimap: time-spent heatmap (both teams, one team, or one hero picked below the map / hovered elsewhere) and objectives.
-import {$, esc, TEAM, cssVar, teamColor, panelHead, segHtml, segButtons} from '../core/util.js';
+import {$, esc, TEAM, TEAM_NAME, cssVar, teamColor, fmtInt, panelHead, segHtml, segButtons} from '../core/util.js';
 import {S, listen, players, playerBy, teamOf, heroOf} from '../core/state.js';
 
-let root, canvas, heroRow, heatTeam = 'both', mapHero = null;
+let root, canvas, heroRow, tip, heatTeam = 'both', mapHero = null;
+let dots = [], pointer = null;  // structures drawn (canvas px) and where the mouse is, for the health tooltip
 const images = {};
 
 export default {
@@ -24,6 +25,12 @@ export default {
       mapHero = mapHero === b.dataset.entity ? null : b.dataset.entity;
       render();
     });
+    tip = document.createElement('div');
+    tip.className = 'map-tip hidden';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    canvas.addEventListener('mousemove', e => { pointer = e; showTip(); });
+    canvas.addEventListener('mouseleave', () => { pointer = null; showTip(); });
     listen('match', render);
     listen('highlight', render);
   },
@@ -49,6 +56,7 @@ function render() {
   renderHeroes();
   drawHeat(ctx, W, H, m.heat_grid || 64);
   drawObjectives(ctx, W, H);
+  showTip();
 }
 
 // hero buttons under the map: click to keep one hero's heatmap, click again (or a team button) for all
@@ -97,11 +105,12 @@ function drawHeat(ctx, W, H, G) {
   ctx.restore();
 }
 
-// Structures still standing come live (S.match.structures: [team, kind, x, y] in world units), so a destroyed
+// Structures still standing come live (S.match.structures: [team, kind, x, y, hp, max hp], world units), so a destroyed
 // one disappears. Until that list arrives the map asset's markers are shown: it gives each marker's top-left
 // corner and the structure sits at the centre of a 10% x 10% box. Its "core" markers are the spawns: not drawn.
 const DOT = {patron: 7, walker: 5, guardian: 5, base: 4, shrine: 4};  // half side, in canvas px
 function drawObjectives(ctx, W, H) {
+  dots = [];
   const live = S.match.structures, R = S.match.map_radius || (S.assets.map && S.assets.map.radius) || 10752;
   const dot = (x, y, r, color) => {
     ctx.fillStyle = color; ctx.strokeStyle = '#021a1e'; ctx.lineWidth = 2;
@@ -113,7 +122,45 @@ function drawObjectives(ctx, W, H) {
     dot((o.left_relative + .05) * W, (o.top_relative + .05) * H, name.endsWith('_titan') ? 7 : 5,
         name.startsWith('team0') ? cssVar('--amber') : cssVar('--sapphire'));
   }
-  for (const [team, kind, x, y] of live || []) {
-    dot((x / (2 * R) + .5) * W, (.5 - y / (2 * R)) * H, DOT[kind] || 4, teamColor(team));
+  for (const [team, kind, x, y, hp, max] of live || []) {
+    const d = {x: (x / (2 * R) + .5) * W, y: (.5 - y / (2 * R)) * H, r: DOT[kind] || 4, team, kind, hp, max};
+    dot(d.x, d.y, d.r, teamColor(team));
+    dots.push(d);
   }
+}
+
+// health of the structure under the mouse; refreshed with every update while the mouse stays on it
+const STRUCTURE = {
+  guardian: ['Lane Guardian', 'The first objective of the lane. Laser, melee and an area slam.'],
+  walker: ['Walker', 'The second objective of the lane. The team that destroys it gains an extra slot.'],
+  base: ['Base Guardian', 'Two guard each base entrance. Once both are down, the attackers\' zipline in that lane gets much faster.'],
+  shrine: ['Shrine', 'Both must be destroyed to weaken the Patron.'],
+  patron: ['Patron', 'Weakened once both Shrines are down. Killing it wins the game.'],
+};
+function showTip() {
+  let d = null;
+  if (pointer) {
+    const b = canvas.getBoundingClientRect(), k = canvas.width / b.width;
+    const px = (pointer.clientX - b.left) * k, py = (pointer.clientY - b.top) * k;
+    let best = Infinity;
+    for (const c of dots) {  // nearest dot within a few px of its edge
+      const dist = Math.max(Math.abs(c.x - px), Math.abs(c.y - py));
+      if (dist <= c.r + 5 && dist < best) { best = dist; d = c; }
+    }
+  }
+  tip.classList.toggle('hidden', !d);
+  canvas.style.cursor = d ? 'help' : '';
+  if (!d) return;
+  const [name, text] = STRUCTURE[d.kind] || [d.kind, ''];
+  const pct = d.max > 0 ? Math.max(0, Math.min(100, d.hp / d.max * 100)) : null;
+  tip.className = `map-tip ${TEAM[d.team]}`;
+  tip.innerHTML = `<b>${esc(name)}</b> <span class="faint">${esc(TEAM_NAME[d.team] || '')}</span>`
+    + (d.hp == null ? '' : `<div class="num">${fmtInt(d.hp)}${d.max > 0 ? ` / ${fmtInt(d.max)} HP · ${Math.round(pct)}%` : ' HP'}</div>`)
+    + (pct == null ? '' : `<div class="map-hp"><i style="width:${pct}%"></i></div>`)
+    + (text ? `<p>${esc(text)}</p>` : '');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = pointer.clientX + 14;
+  if (left + w > innerWidth - 8) left = pointer.clientX - w - 14;
+  tip.style.left = Math.max(8, left) + 'px';
+  tip.style.top = Math.min(Math.max(8, pointer.clientY + 14), innerHeight - h - 8) + 'px';
 }

@@ -46,7 +46,7 @@ class Room:
         self.heat_samples = []     # [[seq, controller, cell]] recent samples, for incremental pushes
         self.heat_seq = 0
         self.heat_pushed = 0
-        self.structs = None        # structure entity -> [team, kind, x, y] while it stands; None = not known yet
+        self.structs = None        # structure entity -> [team, kind, x, y, hp, max hp] while it stands; None = not known yet
         self.struct_list = None    # the list a new structures stream opens with, while it is still arriving
         self.struct_tick = None
         self.winner = None
@@ -178,7 +178,7 @@ class Room:
                 return
             if r.get("team") not in TEAMS:
                 return
-            entry = [r["team"], r.get("kind"), round(x), round(y)]
+            entry = [r["team"], r.get("kind"), round(x), round(y), num(r.get("hp")), num(r.get("maxhp"))]
         with self.lock:
             opening = self.struct_list is not None
             known = self.struct_list if opening else self.structs
