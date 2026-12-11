@@ -31,9 +31,9 @@ Server (`server.py` is the entry point, the rest is in `dlwp/`):
 - `fields.py`: every per-player stat, declared once. The live SQL, the player dict the browser gets (`p.<key>`) and the history (`history=True`) are built from `PLAYER_FIELDS`.
 - `events.py`: feed event detectors, `(before, after) -> (type, extra)`, listed in `DETECTORS`.
 - `feed.py`: broadcast lookup and `QUERIES` (name, SQL, Room handler, row thinning).
-- `room.py`: one match's state, snapshots, push loop. `deadlock_api.py`: requests, decoding, `LiveQuery`. `assets.py`, `http.py`, `config.py`.
+- `room.py`: one match's state, snapshots, push loop, saving to `data/matches/<id>.json` (`SAVED`) and evicting idle rooms. `Room.marks` holds the last demo tick each query handled: a reconnect or restart replays a backlog, and rows up to the mark are skipped so damage, heat and events are not counted twice (structures excepted, see `REPLAYED_IN_FULL`). A registered (`pinned`) match is followed without viewers until it ends. `deadlock_api.py`: requests, decoding, `LiveQuery`. `assets.py`, `http.py`, `config.py`.
 
-Browser (`public/`): `main.js` loads `panels/<id>.js` (+ `.css` with `css: true`) for each `<div data-panel="<id>">` in `watch.html`.
+Browser (`public/`): `main.js` loads `panels/<id>.js` (+ `.css` with `css: true`) for each `<div data-panel="<id>">` in `index.html`.
 
 - `core/util.js`: DOM, formatting, team constants, `panelHead`, `segHtml`/`segButtons`, `loadCss`
 - `core/state.js`: shared state `S`, lookups (`players`, `heroOf`, `itemOf`, `teamSum`, `teamTotals`), clock, event bus (`listen`/`emit`: `match`, `tick`, `highlight`, `pin`). History rows are `{t, players: {entity: {net_worth, kills, ...}}}`.
@@ -44,5 +44,5 @@ Recipes:
 
 - New stat: one line in `dlwp/fields.py`, then use `p.<key>` in any panel (e.g. a `versusTile` in `panels/tiles.js`, a column in `panels/scoreboard.js`). Add `history=True` to chart it.
 - New feed event: a detector in `dlwp/events.py` + a line in `EVENTS` in `panels/feed.js`.
-- New display: `panels/<id>.js` + a slot in `watch.html`. Remove one: delete its slot.
+- New display: `panels/<id>.js` + a slot in `index.html`. Remove one: delete its slot.
 - Small lists where most tweaks go: `TILES`, `COLS`, `EVENTS`/`FILTERS`, `ROWS` (builds), `STAT_ROWS` (hero card).

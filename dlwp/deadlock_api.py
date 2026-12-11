@@ -58,11 +58,13 @@ class LiveQuery(threading.Thread):
     """One SSE stream from /v1/matches/demo/live/query. Reconnects until stopped."""
 
     HEAD_RE = re.compile(r'^\{"tick":(\d+),"entity_index":(\d+)')
+    TICK_RE = re.compile(r'^\{"tick":(\d+)')
 
-    def __init__(self, feed, name, sql, on_row, min_ticks=0):
+    def __init__(self, feed, name, sql, on_row, min_ticks=0, marks=None):
         super().__init__(daemon=True, name=f"live-{feed.match_id}-{name}")
         self.feed, self.qname, self.sql, self.on_row = feed, name, sql, on_row
         self.min_ticks = min_ticks
+        self.marks = marks  # {query name: last demo tick handled}: rows up to it were handled already
         self.last_tick = {}  # entity_index -> last tick passed on
         self.resp = None
 
@@ -78,6 +80,19 @@ class LiveQuery(threading.Thread):
         if last is not None and 0 <= tick - last < self.min_ticks:
             return False
         self.last_tick[ent] = tick
+        return True
+
+    def fresh(self, payload):
+        """False for a row a reconnect or restart replays: its tick was handled before."""
+        if self.marks is None:
+            return True
+        m = self.TICK_RE.match(payload)
+        if not m:
+            return True
+        tick = int(m.group(1))
+        if tick <= self.marks[self.qname]:
+            return False
+        self.marks[self.qname] = tick
         return True
 
     def run(self):
@@ -125,7 +140,7 @@ class LiveQuery(threading.Thread):
                 if data:
                     payload = "\n".join(data)
                     if event == "message":
-                        if not self.wanted(payload):
+                        if not self.fresh(payload) or not self.wanted(payload):
                             event, data = "message", []
                             continue
                         try:

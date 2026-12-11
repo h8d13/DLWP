@@ -7,8 +7,6 @@ import urllib.error
 from .deadlock_api import LiveQuery, http_json
 from .fields import players_sql
 
-KNOWN_BROADCASTS = {}  # match_id -> broadcast URL given with --broadcast (skips the spectate request)
-
 # The proxy only emits a row when something changes: do not sample it.
 RULES_SQL = """SELECT tick,
  "m_pGameRules__m_eGameState" AS game_state,
@@ -59,6 +57,10 @@ QUERIES = [
     ("damage", DAMAGE_SQL, "on_damage_row", 0),
 ]
 
+# A new structures stream opens with the list still standing, which replaces what we knew: never skip it.
+# Every other stream skips the rows it replays up to the last tick handled (Room.marks).
+REPLAYED_IN_FULL = {"structures"}
+
 
 class MatchFeed(threading.Thread):
     """Resolves the broadcast URL, runs the live queries, hands rows to the Room."""
@@ -98,25 +100,37 @@ class MatchFeed(threading.Thread):
         if self.stopped.is_set():
             return
         self.set_status("connecting", "Connecting to the live broadcast...")
-        self.queries = [LiveQuery(self, name, sql, getattr(self.room, handler), min_ticks=min_ticks)
+        marks = self.room.marks
+        with self.room.lock:
+            for name, *_ in QUERIES:
+                marks.setdefault(name, -1)
+        self.queries = [LiveQuery(self, name, sql, getattr(self.room, handler), min_ticks=min_ticks,
+                                  marks=None if name in REPLAYED_IN_FULL else marks)
                         for name, sql, handler, min_ticks in QUERIES]
         for q in self.queries:
             q.start()
 
     def resolve_broadcast(self):
-        # Given on the command line (--broadcast), e.g. copied from a Deadlock client's console.
-        if self.match_id in KNOWN_BROADCASTS:
-            return KNOWN_BROADCASTS[self.match_id]
+        # Registered (--broadcast or POST /api/rooms/<id>/broadcast), or found before this restart.
+        if self.room.broadcast_url:
+            return self.room.broadcast_url
+        url = None
         # Free endpoint next; it lists broadcasts the API already relays.
         try:
             for item in http_json("/v1/matches/live/urls"):
                 if int(item.get("match_id", 0)) == self.match_id and item.get("broadcast_url"):
-                    return item["broadcast_url"]
+                    url = item["broadcast_url"]
+                    break
         except Exception:
             pass
         # Spectate (rate limited, cached server-side for 1h).
-        data = http_json(f"/v1/matches/{self.match_id}/live/url", timeout=60)
-        return data.get("broadcast_url")
+        if not url:
+            url = http_json(f"/v1/matches/{self.match_id}/live/url", timeout=60).get("broadcast_url")
+        if url:
+            with self.room.lock:
+                self.room.broadcast_url = url
+                self.room.dirty = True
+        return url
 
     def on_open(self, qname):
         if qname == "structures":

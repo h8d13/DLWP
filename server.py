@@ -3,22 +3,27 @@
 
 Standard library only. Paste a live match ID: the server finds its broadcast through deadlock-api.com,
 runs one live SQL stream per match (shared by everyone watching it) and serves the stats page:
-  * GET /                             -> match ID box
-  * GET /?m=<match_id>                -> live stats for one match (old /m/<id> links redirect)
-  * GET /api/rooms/<match_id>/events  SSE feed of the match state
+  * GET /                                -> match ID box and the matches being followed now
+  * GET /?m=<match_id>                   -> live stats for one match (old /m/<id> links redirect)
+  * GET /api/rooms                       matches being followed now
+  * GET /api/rooms/<match_id>/events     SSE feed of the match state
+  * POST /api/rooms/<match_id>/broadcast register a broadcast URL (needs DLWP_ADMIN_TOKEN)
+Match state is saved to data/matches/<match_id>.json and picked up again after a restart.
 
-Run:  python3 server.py  [--host 0.0.0.0] [--port 8000]
+Run:  python3 server.py  [--host 0.0.0.0] [--port 8000] [--broadcast MATCH_ID=URL ...]
 Env:  DEADLOCK_API_KEY (optional, sent as X-API-KEY for higher spectate limits)
+      DLWP_ADMIN_TOKEN (optional, enables POST /api/rooms/<match_id>/broadcast)
 """
 
 import argparse
 import os
+import signal
+import sys
 import threading
 from http.server import ThreadingHTTPServer
 
-from dlwp.feed import KNOWN_BROADCASTS
 from dlwp.http import Handler
-from dlwp.room import pusher
+from dlwp.room import get_room, pusher, resume_pinned, save_all
 
 
 def main():
@@ -26,15 +31,21 @@ def main():
     ap.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     ap.add_argument("--broadcast", action="append", default=[], metavar="MATCH_ID=URL",
-                    help="use this broadcast URL for a match instead of asking deadlock-api to spectate it "
-                         "(saves a spectate request, 6/h without a key; the live query's own limits still apply; "
-                         "a Deadlock client spectating with -condebug logs it as 'Playing Broadcast')")
+                    help="follow this match from now until it ends, with this broadcast URL instead of asking "
+                         "deadlock-api to spectate it (saves a spectate request, 6/h without a key; the live "
+                         "query's own limits still apply; a Deadlock client spectating with -condebug logs it "
+                         "as 'Playing Broadcast')")
     args = ap.parse_args()
+    known = []
     for item in args.broadcast:
         mid, _, url = item.partition("=")
         if not (mid.strip().isdigit() and url.startswith("http")):
             ap.error(f"--broadcast expects MATCH_ID=URL, got {item!r}")
-        KNOWN_BROADCASTS[int(mid)] = url.strip()
+        known.append((int(mid), url.strip()))
+    resume_pinned()
+    for mid, url in known:
+        get_room(mid).register(url)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # podman/docker stop: save before exiting
     threading.Thread(target=pusher, daemon=True, name="pusher").start()
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     srv.daemon_threads = True
@@ -43,6 +54,8 @@ def main():
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        save_all()
 
 
 if __name__ == "__main__":

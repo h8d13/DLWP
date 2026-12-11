@@ -45,11 +45,23 @@ without a key. Set `DEADLOCK_API_KEY` for more.
 python3 server.py --broadcast <match_id>=http://dist1-ord1.steamcontent.com/tv/<match_id>_<token>
 ```
 
-Or with `podman`/`docker`:
+A match given a broadcast URL is followed from then until it ends, with or without viewers, and listed under
+"Currently playing" on the home page. A running server takes them over HTTP too, once `DLWP_ADMIN_TOKEN` is set:
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/rooms/<match_id>/broadcast \
+  -H "Authorization: Bearer $DLWP_ADMIN_TOKEN" \
+  -d '{"url": "http://dist1-ord1.steamcontent.com/tv/<match_id>_<token>"}'
+```
+
+Each match's state is saved to `data/matches/<match_id>.json` every 10 s and when it ends. After a restart,
+followed matches resume where they were, and finished ones are served from their file.
+
+Or with `podman`/`docker` (the volume keeps the saved matches):
 
 ```sh
 podman build -t dlwp .
-podman run --rm -p 8000:8000 dlwp
+podman run --rm -p 8000:8000 -v dlwp-data:/app/data -e DLWP_ADMIN_TOKEN=... dlwp
 ```
 
 ---

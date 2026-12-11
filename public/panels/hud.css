@@ -12,7 +12,6 @@
 .hud-clock { font-weight: 600; font-size: 15px; letter-spacing: .06em; }
 .hud-lead { display: flex; justify-content: space-between; font-size: 12px; min-height: 1.3em; }
 .hud-lead b { font-weight: 600; }
-.team-tag { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
 
 .chip {
   position: relative; flex: 1 1 0; min-width: 0; max-width: 92px; cursor: pointer; outline: none;

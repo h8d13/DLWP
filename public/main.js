@@ -7,7 +7,7 @@
    A panel module's default export: {className?, html?, css?, mount(el)}
      - html:  markup put inside the slot
      - mount: grab elements from el, then listen('match' | 'tick' | 'highlight' | 'pin', fn) (see core/state.js) */
-import {$, $$, TEAM_NAME, toast, loadCss} from './core/util.js';
+import {$, $$, TEAM, TEAM_NAME, TEAMS, esc, fmtClock, toast, loadCss} from './core/util.js';
 import {S, emit, applyMatch} from './core/state.js';
 
 // Load and mount the panel for every slot on the page. One broken panel does not stop the others.
@@ -83,6 +83,33 @@ keyInput.addEventListener('change', () => {
   toast(v ? 'API key saved in this browser' : 'API key removed');
 });
 
+// Landing: the matches this server follows right now (GET api/rooms). A static host has no list.
+const PLAYING_REFRESH_MS = 15000;
+async function showPlaying(direct) {
+  const el = $('#playing');
+  if (direct) {
+    el.innerHTML = '<p class="faint">Matches followed by a DLWP server show up here.</p>';
+    return;
+  }
+  const rooms = await fetch('api/rooms').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!rooms) el.innerHTML = '<p class="faint">Could not load the list of matches.</p>';
+  else if (!rooms.length) el.innerHTML = '<p class="faint">No match is being followed right now. Open one with its ID.</p>';
+  else el.innerHTML = rooms.map(r => `
+    <a class="playing-card" href="?m=${r.match_id}">
+      <div class="head">
+        <span class="pill ${esc(r.phase)}"><span class="dot"></span>${esc(PHASE_LABEL[r.phase] || r.phase)}</span>
+        <b class="num">Match ${r.match_id}</b><span class="spacer"></span>
+        <span class="num">${fmtClock(r.game_time)}</span>
+        <span class="faint">${r.viewers} watching</span>
+      </div>
+      ${TEAMS.map(t => `<div class="lineup ${TEAM[t]}" title="${TEAM_NAME[t]}">${(r.heroes[t] || []).map(id => {
+        const h = S.assets.heroes[id];
+        return h && h.icon ? `<img src="${esc(h.icon)}" alt="${esc(h.name)}" title="${esc(h.name)}">` : '';
+      }).join('')}</div>`).join('')}
+    </a>`).join('');
+  setTimeout(() => showPlaying(direct), PLAYING_REFRESH_MS);
+}
+
 async function boot() {
   // server.py answers api/assets; a static host does not, so the page talks to deadlock-api itself
   let assets = await fetch('api/assets').then(r => r.ok ? r.json() : null).catch(() => null);
@@ -93,7 +120,10 @@ async function boot() {
   $('#keyRow').classList.toggle('hidden', !direct);
   const matchId = Number(new URLSearchParams(location.search).get('m')) || null;
   if (matchId) connect(matchId, direct);
-  else $('#landing').classList.remove('hidden');
+  else {
+    $('#landing').classList.remove('hidden');
+    showPlaying(direct);
+  }
 }
 boot();
 setInterval(() => emit('tick'), 250);

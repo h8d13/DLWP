@@ -1,6 +1,7 @@
 """Room: the live state of one match, shared by everyone watching it, plus the push loop."""
 
 import json
+import os
 import queue
 import threading
 import time
@@ -14,8 +15,10 @@ from .config import (
     HISTORY_STEP_S,
     IDLE_STOP_S,
     MAP_RADIUS,
+    MATCHES_DIR,
     MAX_EVENTS,
     PUSH_INTERVAL_S,
+    SAVE_INTERVAL_S,
     TEAMS,
     TICK_RATE,
 )
@@ -24,13 +27,27 @@ from .feed import MatchFeed
 from .fields import HISTORY_KEYS, history_values, parse_player
 
 
+# Saved to data/matches/<match_id>.json, so a restart resumes the match instead of losing what only the
+# live streams gave (damage taken, heatmap, events). Keys that JSON turns into strings are listed with int.
+SAVED = ("status", "players", "rules", "tick", "history", "events", "event_seq", "pos", "pawn_ctrl",
+         "heat", "heat_seq", "structs", "taken", "winner", "marks", "broadcast_url", "pinned")
+INT_KEYS = ("pawn_ctrl", "structs")
+
+
 class Room:
     def __init__(self, match_id):
         self.match_id = match_id
         self.lock = threading.RLock()
+        self.save_lock = threading.Lock()
         self.clients = set()
         self.feed = None
         self.last_viewer = time.time()
+        self.unsaved = False
+        self.saved_at = 0
+        self.broadcast_url = None  # from --broadcast, POST /api/rooms/<id>/broadcast or deadlock-api
+        self.pinned = False        # registered by an operator: followed with or without viewers until it ends
+        self.marks = {}            # query name -> last demo tick handled, so a reconnect or restart skips
+        #                            the backlog it replays (else damage, heat and events count twice)
         # match state
         self.status = {"phase": "idle", "message": ""}
         self.players = {}
@@ -53,6 +70,55 @@ class Room:
         #                            an enemy's controller entity, "structures" or "other"
         self.winner = None
 
+    @property
+    def dirty(self):
+        return self._dirty
+
+    @dirty.setter
+    def dirty(self, value):
+        self._dirty = value
+        if value:
+            self.unsaved = True
+
+    # ---- saving
+    def path(self):
+        return os.path.join(MATCHES_DIR, f"{self.match_id}.json")
+
+    def save(self):
+        with self.save_lock:  # one at a time, so an older state never lands after a newer one
+            with self.lock:
+                if not self.unsaved:
+                    return
+                self.unsaved = False
+                self.saved_at = time.time()
+                body = json.dumps({k: getattr(self, k) for k in SAVED}, separators=(",", ":"))
+            os.makedirs(MATCHES_DIR, exist_ok=True)
+            tmp = self.path() + ".tmp"
+            with open(tmp, "w") as f:
+                f.write(body)
+            os.replace(tmp, self.path())
+
+    @classmethod
+    def load(cls, match_id):
+        room = cls(match_id)
+        try:
+            with open(room.path()) as f:
+                saved = json.load(f)
+        except FileNotFoundError:
+            return room
+        for k in SAVED:
+            if k in saved:
+                setattr(room, k, saved[k])
+        for k in INT_KEYS:
+            if getattr(room, k):
+                setattr(room, k, {int(e): v for e, v in getattr(room, k).items()})
+        room.heat = {c: {int(cell): n for cell, n in g.items()} for c, g in room.heat.items()}
+        room.heat_pushed = room.heat_seq
+        room.unsaved = False
+        if room.status["phase"] == "ended" and room.winner is None:
+            threading.Thread(target=room._winner_from_metadata, daemon=True).start()
+        return room
+
     # ---- feed lifecycle
     def ensure_feed(self):
         with self.lock:
@@ -71,13 +137,26 @@ class Room:
                 self.feed = None
             if self.status["phase"] == "ended":
                 return
-            if self.clients:
+            if self.clients or self.pinned:
                 self.ensure_feed()
+
+    def register(self, url):
+        """An operator gave this match's broadcast: follow it until it ends, viewers or not."""
+        with self.lock:
+            changed = url != self.broadcast_url
+            self.broadcast_url, self.pinned = url, True
+            self.dirty = True
+        if changed:
+            self.restart_feed()
+        else:
+            self.ensure_feed()
 
     def maybe_stop_feed(self):
         with self.lock:
             if self.clients:
                 self.last_viewer = time.time()
+            elif self.pinned and self.status["phase"] != "ended":
+                self.ensure_feed()
             elif self.feed and time.time() - self.last_viewer > IDLE_STOP_S:
                 self.feed.stop()
                 self.feed = None
@@ -228,6 +307,7 @@ class Room:
         with self.lock:
             self.status = {"phase": "ended", "message": "Broadcast finished"}
             self.dirty = True
+        self.save()
         if self.winner is None:
             threading.Thread(target=self._winner_from_metadata, daemon=True).start()
 
@@ -252,17 +332,11 @@ class Room:
 
     def declare_winner(self, team):
         with self.lock:
-            if self.winner is not None or getattr(self, "_winner_pending", False):
-                return
-            self._winner_pending = True
-        self._apply_winner(team)
-
-    def _apply_winner(self, team):
-        with self.lock:
             if self.winner is not None:
                 return
             self.winner = team
             self.dirty = True
+        self.save()
 
     # ---- events and history
     def add_event(self, kind, p, **extra):
@@ -343,18 +417,77 @@ ROOMS = {}  # match_id -> Room, shared by every viewer of that match
 ROOMS_LOCK = threading.Lock()
 
 
-def get_room(match_id, create=False):
+def get_room(match_id):
+    """The match's room, loaded from its saved state (if any) the first time it is asked for."""
     with ROOMS_LOCK:
         room = ROOMS.get(match_id)
-        created = False
-        if room is None and create:
-            room = ROOMS[match_id] = Room(match_id)
-            created = True
-    return room, created
+        if room is None:
+            room = ROOMS[match_id] = Room.load(match_id)
+        room.last_viewer = time.time()  # keeps evict() off it while the caller joins or registers
+    return room
+
+
+def resume_pinned():
+    """At startup: follow again the registered matches that had not ended."""
+    if not os.path.isdir(MATCHES_DIR):
+        return
+    for name in os.listdir(MATCHES_DIR):
+        mid = name.removesuffix(".json")
+        if not (name.endswith(".json") and mid.isdigit()):
+            continue
+        try:
+            with open(os.path.join(MATCHES_DIR, name)) as f:
+                saved = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if saved.get("pinned") and saved.get("status", {}).get("phase") != "ended":
+            get_room(int(mid)).ensure_feed()
+
+
+def playing():
+    """Matches this server follows right now, for the "Currently playing" list."""
+    with ROOMS_LOCK:
+        rooms = list(ROOMS.values())
+    out = []
+    for room in rooms:
+        with room.lock:
+            if room.feed is None or room.status["phase"] == "ended":
+                continue
+            out.append({"match_id": room.match_id, "phase": room.status["phase"], "game_time": room.game_time(),
+                        "viewers": len(room.clients), "pinned": room.pinned,
+                        "heroes": {t: [p["hero_id"] for p in room.players.values() if p["team"] == t]
+                                   for t in TEAMS}})
+    return sorted(out, key=lambda r: (not r["pinned"], -r["viewers"], r["match_id"]))
+
+
+def save_all():
+    with ROOMS_LOCK:
+        rooms = list(ROOMS.values())
+    for room in rooms:
+        try:
+            room.save()
+        except Exception:
+            traceback.print_exc()
+
+
+def evict(room):
+    """Drop a room nobody watches and nothing feeds, once saved; it reloads from disk when asked for."""
+    with room.lock:
+        if room.clients or time.time() - room.last_viewer <= IDLE_STOP_S:
+            return
+        if room.feed and room.status["phase"] != "ended":
+            return
+        feed, room.feed = room.feed, None
+    if feed:
+        feed.stop()
+    room.save()
+    with ROOMS_LOCK:
+        if ROOMS.get(room.match_id) is room and not room.clients and time.time() - room.last_viewer > IDLE_STOP_S:
+            del ROOMS[room.match_id]
 
 
 def pusher():
-    """Pushes match state to browsers at most once a second; stops idle feeds."""
+    """Pushes match state to browsers at most once a second; stops idle feeds, saves and evicts rooms."""
     while True:
         time.sleep(PUSH_INTERVAL_S)
         with ROOMS_LOCK:
@@ -362,9 +495,11 @@ def pusher():
         for room in rooms:
             try:
                 room.maybe_stop_feed()
-                if not room.clients:
-                    continue
-                if room.dirty:
+                if room.unsaved and time.time() - room.saved_at >= SAVE_INTERVAL_S:
+                    room.save()
+                if room.clients and room.dirty:
                     room.broadcast("match", room.snapshot())
+                elif not room.clients:
+                    evict(room)
             except Exception:
                 traceback.print_exc()
