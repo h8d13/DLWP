@@ -38,6 +38,19 @@
   font-weight: 700; font-size: 16px; text-shadow: 0 1px 4px #000;
 }
 .chip.is-dead .portrait img { filter: grayscale(1) brightness(.6); }
+/* kill streak: the in-game top bar's teal backing (#90FFE3) and flickering fire around the portrait */
+.chip.streak { --streak: #90ffe3; z-index: 1; }
+.chip.streak .portrait { background: var(--streak); animation: streak-fire 1.1s ease-in-out infinite; }
+.chip.streak .portrait::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--streak) 55%, transparent), transparent 45%);
+  animation: streak-flicker .35s steps(2) infinite alternate;
+}
+@keyframes streak-fire {
+  0%, 100% { box-shadow: 0 0 6px 1px var(--streak), 0 -4px 12px 2px color-mix(in srgb, var(--streak) 50%, transparent); }
+  50% { box-shadow: 0 0 10px 2px var(--streak), 0 -8px 18px 4px color-mix(in srgb, var(--streak) 35%, transparent); }
+}
+@keyframes streak-flicker { from { opacity: .55; } to { opacity: 1; } }
 .chip .souls { text-align: center; font-size: 12px; font-weight: 600; padding: 2px 0 0; }
 .chip .kda { text-align: center; font-size: 10px; color: var(--muted); padding-bottom: 3px; }
 .chip .hp { height: 3px; background: rgba(244, 241, 234, .1); }

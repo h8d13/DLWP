@@ -73,6 +73,7 @@ function render() {
       bank.title = `${fmtInt(p.gold)} souls not spent yet`;
       $('.hp span', chip).style.width = (p.health_max ? Math.max(0, Math.min(1, p.health / p.health_max)) * 100 : 0) + '%';
       chip.classList.toggle('low-hp', low);
+      chip.classList.toggle('streak', gloat);
       $('.kda', chip).textContent = `${p.kills}/${p.deaths}/${p.assists}`;
       chip.classList.toggle('pinned', S.pinned === String(p.entity));
     });
