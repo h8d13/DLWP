@@ -29,7 +29,7 @@ let table, sort = DEFAULT_SORT;
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Scoreboard', 'Click a column to sort · per-minute rates use game time')
+  html: panelHead('Scoreboard', 'Click a column to sort')
     + '<div class="table-wrap"><table class="scoreboard"></table></div>',
   mount(el) {
     table = $('table', el);
