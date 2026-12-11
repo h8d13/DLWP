@@ -21,7 +21,6 @@ const STAT_ROWS = [
     ['Souls/min', p => { const m = gameMinutes(); return m ? fmtInt(p.net_worth / m) : '–'; }],
   ],
   [
-    ['Unspent', p => fmtInt(p.gold)],
     ['Health', p => p.alive ? `${fmtInt(p.health)}/${fmtInt(p.health_max)}` : 'Dead'],
     ['Streak', p => p.streak || 0],
     ['Statues', p => p.statues || 0, p => p.statues ? `data-statues="${p.entity}"` : ''],  // hover: the buffs and their worth
