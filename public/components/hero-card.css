@@ -18,12 +18,12 @@
 .stat-row b { font-size: 13px; font-weight: 600; }
 .card h4 { margin: 10px 0 6px; font-size: 10px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
 .abilities { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.ability { text-align: center; }
-.ability .icon { position: relative; width: 44px; height: 44px; margin: 0 auto; background: #032126; border: 1px solid var(--gold-line); }
+.ability { text-align: left; }
+.ability .icon { position: relative; width: 44px; height: 44px; background: #032126; border: 1px solid var(--gold-line); }
 .ability .icon img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
 .ability.locked .icon img { opacity: .3; }
 .ability .name { font-size: 10px; color: var(--muted); line-height: 1.2; margin-top: 3px; }
-.pips { display: flex; justify-content: center; gap: 3px; margin-top: 3px; }
+.pips { display: flex; gap: 3px; margin-top: 3px; }
 .pips i { width: 9px; height: 4px; background: rgba(244, 241, 234, .18); }
 .pips i.on { background: var(--gold); }
 .items { display: grid; gap: 6px; }
