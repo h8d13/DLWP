@@ -1,5 +1,5 @@
 // Kills & soul bags: what each kill paid out, and who picked up whose souls after a death, with team totals
-// and the largest bag. Taken = an enemy's bag; saved = a teammate's bag, picked up so the enemy cannot have it.
+// and the largest kill and bag. Taken = an enemy's bag; saved = a teammate's bag, picked up so the enemy cannot have it.
 import {esc, fmtClock, fmtK, fmtInt, TEAM, TEAM_NAME, panelHead} from '../core/util.js';
 import {S, listen, playerBy, heroOf} from '../core/state.js';
 
@@ -37,15 +37,19 @@ function render() {
     if (ev.type === 'kill') { s.kills++; s.killSouls += ev.souls || 0; }
     else if (ev.own) { s.saved++; s.savedSouls += ev.souls || 0; } else { s.taken++; s.takenSouls += ev.souls || 0; }
   }
-  const big = bags.reduce((a, ev) => (ev.souls || 0) > (a ? a.souls || 0 : 0) ? ev : a, null);
+  const largest = evs => evs.reduce((a, ev) => (ev.souls || 0) > (a ? a.souls || 0 : 0) ? ev : a, null);
+  const bag = largest(bags), kill = largest(shown.filter(ev => ev.type === 'kill'));
+  const best = (label, ev, text) => `<span>${label} ${ev
+    ? `<b class="num">${fmtInt(ev.souls)}</b> souls <span class="faint">· ${text(ev)} at ${fmtClock(ev.t)}</span>`
+    : '<span class="faint">none yet</span>'}</span>`;
   totals.innerHTML = [2, 3].map(t => `<div class="${TEAM[t]}"><b style="color:var(--team)">${TEAM_NAME[t]}</b>
     <span>kills <b class="num">${sum[t].kills}</b> - <b class="num">${fmtK(sum[t].killSouls)}</b> souls</span>
     <span>took <b class="num">${sum[t].taken}</b> - <b class="num">${fmtK(sum[t].takenSouls)}</b> souls</span>
     <span class="faint">saved ${sum[t].saved} - ${fmtK(sum[t].savedSouls)} souls</span></div>`).join('')
-    + `<div class="bag-big"><b>Largest bag</b>${big
-      ? `<span><b class="num">${fmtInt(big.souls)}</b> souls</span>
-         <span class="faint">${name(big.entity).html} ${big.own ? 'saved' : 'took'} ${name(big.victim).html}'s at ${fmtClock(big.t)}</span>`
-      : '<span class="faint">None yet</span>'}</div>`;
+    + `<div class="bag-big"><b>Largest</b>`
+    + best('Kill', kill, ev => `${name(ev.entity).html} killed ${name(ev.victim).html}`)
+    + best('Bag', bag, ev => `${name(ev.entity).html} ${ev.own ? 'saved' : 'took'} ${name(ev.victim).html}'s`)
+    + '</div>';
   list.innerHTML = shown.slice(-MAX_LINES).reverse().map(ev => {
     const who = name(ev.entity), whose = name(ev.victim);
     const what = ev.type === 'kill' ? `${who.html} killed ${whose.html}`
