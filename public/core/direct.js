@@ -158,6 +158,14 @@ class DirectRoom {
     this.dirty = true;
   }
 
+  on_kill_row(r) {
+    const p = this.players[this.pawnCtrl[num(r.scorer) & 0x3FFF]];
+    const v = this.players[this.pawnCtrl[num(r.victim) & 0x3FFF]];
+    if (!p) return;
+    this.addEvent('kill', p, {victim: v ? v.entity : null, souls: num(r.killfeed_gold)});
+    this.dirty = true;
+  }
+
   onStructOpen() { this.structList = {}; this.structTick = null; }
 
   // a new stream first lists the structures still standing, which replaces what we knew; later rows are changes

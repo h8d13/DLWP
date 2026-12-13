@@ -1,5 +1,5 @@
-// Soul bags: who picked up whose souls after a death, with team totals and the largest bag.
-// Taken = an enemy's bag; saved = a teammate's bag, picked up so the enemy cannot have it.
+// Kills & soul bags: what each kill paid out, and who picked up whose souls after a death, with team totals
+// and the largest bag. Taken = an enemy's bag; saved = a teammate's bag, picked up so the enemy cannot have it.
 import {esc, fmtClock, fmtK, fmtInt, TEAM, TEAM_NAME, panelHead} from '../core/util.js';
 import {S, listen, playerBy, heroOf} from '../core/state.js';
 
@@ -9,7 +9,7 @@ let totals, list;
 export default {
   className: 'panel chart-panel',
   css: true,
-  html: panelHead('Soul bags', 'Souls dropped on death and who picked them up')
+  html: panelHead('Kills & soul bags', 'Souls each kill paid out, and the bags dropped on death')
     + '<div class="bag-totals"></div><ol class="feed bag-list"></ol>',
   mount(el) {
     totals = el.querySelector('.bag-totals');
@@ -27,24 +27,30 @@ function name(entity) {
 
 function render() {
   if (!S.match) return;
-  const bags = S.events.filter(ev => ev.type === 'bag');
-  const sum = {2: {taken: 0, takenSouls: 0, saved: 0, savedSouls: 0}, 3: {taken: 0, takenSouls: 0, saved: 0, savedSouls: 0}};
-  for (const ev of bags) {
+  const shown = S.events.filter(ev => ev.type === 'bag' || ev.type === 'kill');
+  const bags = shown.filter(ev => ev.type === 'bag');
+  const zero = () => ({kills: 0, killSouls: 0, taken: 0, takenSouls: 0, saved: 0, savedSouls: 0});
+  const sum = {2: zero(), 3: zero()};
+  for (const ev of shown) {
     const s = sum[ev.team];
     if (!s) continue;
-    if (ev.own) { s.saved++; s.savedSouls += ev.souls || 0; } else { s.taken++; s.takenSouls += ev.souls || 0; }
+    if (ev.type === 'kill') { s.kills++; s.killSouls += ev.souls || 0; }
+    else if (ev.own) { s.saved++; s.savedSouls += ev.souls || 0; } else { s.taken++; s.takenSouls += ev.souls || 0; }
   }
   const big = bags.reduce((a, ev) => (ev.souls || 0) > (a ? a.souls || 0 : 0) ? ev : a, null);
   totals.innerHTML = [2, 3].map(t => `<div class="${TEAM[t]}"><b style="color:var(--team)">${TEAM_NAME[t]}</b>
+    <span>kills <b class="num">${sum[t].kills}</b> - <b class="num">${fmtK(sum[t].killSouls)}</b> souls</span>
     <span>took <b class="num">${sum[t].taken}</b> - <b class="num">${fmtK(sum[t].takenSouls)}</b> souls</span>
     <span class="faint">saved ${sum[t].saved} - ${fmtK(sum[t].savedSouls)} souls</span></div>`).join('')
     + `<div class="bag-big"><b>Largest bag</b>${big
       ? `<span><b class="num">${fmtInt(big.souls)}</b> souls</span>
          <span class="faint">${name(big.entity).html} ${big.own ? 'saved' : 'took'} ${name(big.victim).html}'s at ${fmtClock(big.t)}</span>`
       : '<span class="faint">None yet</span>'}</div>`;
-  list.innerHTML = bags.slice(-MAX_LINES).reverse().map(ev => {
+  list.innerHTML = shown.slice(-MAX_LINES).reverse().map(ev => {
     const who = name(ev.entity), whose = name(ev.victim);
-    return `<li><span class="t num">${fmtClock(ev.t)}</span>${who.icon ? `<img class="who" src="${esc(who.icon)}" alt="">` : '<span></span>'}`
-      + `<span>${who.html} ${ev.own ? 'saved' : 'took'} ${whose.html}'s bag · <b class="num">${fmtInt(ev.souls || 0)}</b> souls</span></li>`;
-  }).join('') || '<li class="faint">Bags show up here as heroes die and their souls are picked up, from now on.</li>';
+    const what = ev.type === 'kill' ? `${who.html} killed ${whose.html}`
+      : `${who.html} ${ev.own ? 'saved' : 'took'} ${whose.html}'s bag`;
+    return `<li class="ev-${ev.type}"><span class="t num">${fmtClock(ev.t)}</span>${who.icon ? `<img class="who" src="${esc(who.icon)}" alt="">` : '<span></span>'}`
+      + `<span>${what} · <b class="num">${fmtInt(ev.souls || 0)}</b> souls</span></li>`;
+  }).join('') || '<li class="faint">Kills and bags show up here as heroes die.</li>';
 }

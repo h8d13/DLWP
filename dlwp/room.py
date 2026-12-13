@@ -60,7 +60,7 @@ class Room:
         self.events = []           # [{id, t, type, entity, team, ...}] see events.py
         self.event_seq = 0
         self.pos = {}              # controller entity -> [x, y, alive] (world units)
-        self.pawn_ctrl = {}        # pawn entity -> controller entity, to name soul bag events
+        self.pawn_ctrl = {}        # pawn entity -> controller entity, to name soul bag and kill events
         self.heat = {}             # controller entity -> {grid cell index: samples}
         self.heat_samples = []     # [[seq, controller, cell]] recent samples, for incremental pushes
         self.heat_seq = 0
@@ -251,6 +251,15 @@ class Room:
             # a teammate picking up their own team's bag keeps the souls from the enemy: "saved"
             self.add_event("bag", p, victim=v["entity"] if v else None, souls=num(r.get("killfeed_gold")),
                            own=bool(v and v["team"] == p["team"]))
+            self.dirty = True
+
+    def on_kill_row(self, r):
+        with self.lock:
+            p = self.players.get(self.pawn_ctrl.get(int(num(r.get("scorer")) or 0) & 0x3FFF))
+            v = self.players.get(self.pawn_ctrl.get(int(num(r.get("victim")) or 0) & 0x3FFF))
+            if not p:
+                return  # no hero credited (troopers, structures, ...)
+            self.add_event("kill", p, victim=v["entity"] if v else None, souls=num(r.get("killfeed_gold")))
             self.dirty = True
 
     def on_struct_open(self):

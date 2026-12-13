@@ -34,6 +34,9 @@ FROM CCitadelPlayerPawn"""
 # soul bag picked up after a death; both players are pawn handles (low 14 bits = pawn entity)
 BAGS_SQL = "SELECT tick, pickup_player, victim_player, killfeed_gold FROM SoulBagPickupEvent"
 
+# hero kills and the souls the kill paid out (killfeed_gold); scorer and victim are pawn entities
+KILLS_SQL = "SELECT tick, entindex_scorer AS scorer, entindex_victim AS victim, killfeed_gold FROM HeroKilledEvent"
+
 # Structures for the minimap, all in one stream. It opens with a "create" row for each structure still
 # standing (within a tick of each other), then only sends changes: a quiet structure sends nothing, so
 # these rows are never thinned. CCitadel_Destroyable_Building (shrines) has no m_lifeState.
@@ -57,6 +60,7 @@ QUERIES = [
     ("gameover", GAMEOVER_SQL, "on_gameover_row", 0),
     ("positions", POS_SQL, "on_pos_row", 64),           # one position per hero per second
     ("bags", BAGS_SQL, "on_bag_row", 0),
+    ("kills", KILLS_SQL, "on_kill_row", 0),
     ("structures", STRUCT_SQL, "on_struct_row", 0),
     ("damage", DAMAGE_SQL, "on_damage_row", 0),
 ]
